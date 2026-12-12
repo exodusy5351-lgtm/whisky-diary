@@ -84,6 +84,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <main>
   <section id="bottles" class="on">
+    <div id="updatebar" class="card hide"><div class="top"><span>✨ 새 버전이 있어요 (기록은 그대로예요)</span><button onclick="location.reload()">새로고침</button></div></div>
     <div id="installbar" class="card hide"><div class="top"><span>📱 위스키 다이어리를 앱으로 설치할 수 있어요</span><span><button onclick="installApp()">설치</button> <button class="sub" onclick="hideInstallBar()">나중에</button></span></div></div>
     <div id="alerts"></div>
     <div id="summary"></div>
@@ -191,6 +192,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div class="card">
       <h2>📷 AI 라벨 스캐너 (Gemini)</h2>
       <p class="mut">Google AI Studio(aistudio.google.com)에서 API 키를 발급받아 넣으면, 라벨 사진만으로 스펙이 자동 입력돼요. 키는 이 기기에만 저장됩니다.</p>
+      <details><summary class="mut">처음이면: 키 받는 법 (3분)</summary><ol class="mut">
+        <li>폰이나 PC에서 구글 계정으로 aistudio.google.com 에 들어가요.</li>
+        <li>왼쪽 메뉴의 <b>Get API key</b>에서 새 키를 만들어요.</li>
+        <li>만든 키를 복사해서 아래 칸에 붙여 넣고 <b>저장</b>을 눌러요.</li>
+        <li>키는 각자 만들어 쓰고, 다른 사람에게 보내지 마세요.</li></ol></details>
       <label>API 키<input id="gkey" type="password" autocomplete="off"></label>
       <label>모델<input id="gmodel" placeholder="gemini-2.5-flash"></label>
       <button onclick="saveSettings()">저장</button>
@@ -1100,18 +1106,18 @@ function renderStorage() {
 // ── 위스키 정보 ──
 // ── 위스키 정보 ──
 // prices.json: 데일리샷 공개 페이지에서 확인한 최저가 (없으면 빈 채로 둠)
-let PRICES = {}, PRICE_UPDATED = '';
+let PRICES = {}, PRICE_NONE = {}, PRICE_UPDATED = '';
 (window.fetch ? fetch('prices.json', {cache: 'no-cache'}) : Promise.reject()).then(r => r.ok ? r.json() : null)
-  .then(j => { if (j && j.items) { PRICES = j.items; PRICE_UPDATED = j.updated || ''; renderCatalog(); } }).catch(() => {});
+  .then(j => { if (j && j.items) { PRICES = j.items; PRICE_NONE = j.unavailable || {}; PRICE_UPDATED = j.updated || ''; renderCatalog(); } }).catch(() => {});
 // 같은 위스키에 가격이 두 군데 있으면 더 최근에 확인한 것
 function bestPrice(name) {
   const a = PRICES[name], b = webCache[name]?.price;
   if (a && b) return (b.checked || '') >= (a.checked || '') ? b : a;
   return a || b || null;
 }
-const priceLine = pr => pr
+const priceLine = (pr, name) => pr
   ? `<div>💰 최저가 <span class="price">${won(pr.krw)}</span> <span class="mut">${esc([pr.ml && pr.ml + 'ml', pr.seller, pr.date && pr.date + ' 가격', '확인 ' + pr.checked].filter(Boolean).join(' · '))}</span>${srcLinks(pr.sources)}</div>`
-  : '<div class="mut">💰 최저가 정보 없음</div>';
+  : `<div class="mut">💰 최저가 정보 없음${name && PRICE_NONE[name] ? ' · ' + esc(PRICE_NONE[name]) : ''}</div>`;
 const searchLink = name => `https://www.google.com/search?q=${encodeURIComponent('site:dailyshot.co ' + name)}`;
 $('#qt').innerHTML += opts([...new Set(CATALOG.map(c => c.type))]);
 $('#qr').innerHTML += opts([...new Set(CATALOG.map(c => c.region))]);
@@ -1131,7 +1137,7 @@ function catalogCard(c, i) {
     <div class="mut">${specs.map(esc).join(' · ')}</div>
     <div>${c.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
     <div>${esc(c.desc)}</div>${noteLines(x)}
-    ${priceLine(bestPrice(c.name))}
+    ${priceLine(bestPrice(c.name), c.name)}
     ${wc ? `<div class="mut">🔎 ${esc(wc.date)} 웹 검색${wc.grounded ? '' : ' (출처 없음, 참고만)'}</div>${srcLinks(wc.sources)}` : c.src ? `<div class="src mut">정보 출처: ${[].concat(c.src).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</div>` : ''}
     ${lastSugg.name === c.name ? suggFrame(lastSugg.html) : ''}
     <div class="row"><button class="sub" onclick="catalogWeb(${i}, this)">🔎 웹에서 찾기 (맛 노트·지금 최저가)</button><a class="sub" style="text-align:center;padding:4px 10px;color:var(--mut)" href="${searchLink(c.name)}" target="_blank" rel="noopener noreferrer">가격 직접 검색</a></div>
@@ -1158,7 +1164,7 @@ function renderCatalog() {
   const key = {abv: ([c]) => -c.abv, age: ([c]) => -c.age, ppm: ([c]) => -(catInfo(c).ppm ?? -1), price: ([c]) => bestPrice(c.name)?.krw ?? Infinity}[srt];
   if (key) hits.sort((a, b) => key(a) - key(b));
   const priced = CATALOG.filter(c => bestPrice(c.name)).length;
-  $('#pricenote').textContent = `최저가가 있는 위스키 ${priced} / ${CATALOG.length}종` + (PRICE_UPDATED ? ` · 자동 갱신 ${PRICE_UPDATED}` : '');
+  $('#pricenote').textContent = `최저가가 있는 위스키 ${priced} / ${CATALOG.length}종` + (PRICE_UPDATED ? ` · 가격 정리 ${PRICE_UPDATED}` : '');
   $('#catalog').innerHTML = `<p class="mut">${hits.length} / ${CATALOG.length}종</p>` + hits.map(([c, i]) => catalogCard(c, i)).join('');
 }
 ['#q', '#qt', '#qr', '#qf', '#qs', '#qp'].forEach(s => { $(s).addEventListener('input', renderCatalog); $(s).addEventListener('change', renderCatalog); });
@@ -1270,7 +1276,14 @@ async function installApp() {
 }
 function hideInstallBar() { localStorage.setItem(KEY + '-install-later', today()); renderInstall(); }
 renderInstall();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+// 새 버전 안내: 앱을 열어 둔 채로 새 버전이 올라오면 새로고침 버튼을 보여 줌(기록은 그대로)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) $('#updatebar').classList.remove('hide'); });
+}
 // 기록이 브라우저 정리로 지워지지 않게 영구 저장을 요청 (브라우저가 허락할 때만)
 navigator.storage?.persist?.().catch(() => {});
 
