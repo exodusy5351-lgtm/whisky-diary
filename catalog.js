@@ -272,3 +272,48 @@ const CATALOG_RAW = [
   ['크라운 로열','블렌디드','캐나다',0,40,'바닐라,꿀,과일','보라색 주머니로 유명한 캐나디안 위스키.'],
   ['캐나디안 클럽','블렌디드','캐나다',0,40,'바닐라,꿀','가볍고 부드러운 캐나디안 위스키.'],
 ];
+
+// 라벨 사진(영문)으로 위 목록을 찾을 때 쓰는 낱말 표. 한글 낱말 → 라벨에 적히는 영문 낱말.
+// 새 위스키를 넣을 때 처음 나오는 한글 낱말이 있으면 여기에도 한 줄 추가하세요. (숫자는 그대로 비교)
+const KO_EN = {
+  맥캘란:'macallan', 셰리:'sherry', 오크:'oak', 더블:'double', 캐스크:'cask', 트리플:'triple', 글렌피딕:'glenfiddich', 솔레라:'solera',
+  그랑:'gran', 레제르바:'reserva', 글렌리벳:'glenlivet', 프렌치:'french', 나두라:'nadurra', 올로로소:'oloroso', 발베니:'balvenie',
+  더블우드:'doublewood', 캐리비안:'caribbean', 포트우드:'portwood', 글렌파클라스:'glenfarclas', 아벨라워:'aberlour', 아부나흐:'abunadh',
+  크래건모어:'cragganmore', 카듀:'cardhu', 모틀락:'mortlach', 위:'wee', 위치:'witchie', 벤리악:'benriach', 디:'the', 오리지널:'original',
+  텐:'ten', 글렌알라키:'glenallachie', 스트렝스:'strength', 글렌그란트:'glen grant', 아르보랄리스:'arboralis', 탐듀:'tamdhu',
+  스트라스아일라:'strathisla', 벤로막:'benromach', 글렌로티스:'glenrothes', 싱글톤:'singleton', 오브:'of', 더프타운:'dufftown',
+  스페이번:'speyburn', 롱몬:'longmorn', 아녹:'ancnoc', 글렌모렌지:'glenmorangie', 라산타:'lasanta', 퀸타:'quinta', 루반:'ruban',
+  넥타:'nectar', 도르:'dor', 시그넷:'signet', 달모어:'dalmore', 시가:'cigar', 몰트:'malt', 글렌드로낙:'glendronach', 리바이벌:'revival',
+  알라드리스:'allardice', 팔리아먼트:'parliament', 오반:'oban', 클라이넬리시:'clynelish', 달위니:'dalwhinnie', 아버펠디:'aberfeldy',
+  올드:'old', 풀트니:'pulteney', 글렌고인:'glengoyne', 딘스톤:'deanston', 토마틴:'tomatin', 로얄:'royal', 로크나가:'lochnagar',
+  글렌:'glen', 개리오크:'garioch', 아드모어:'ardmore', 레거시:'legacy', 에드라두어:'edradour', 로크:'loch', 로몬드:'lomond', 오드:'ord',
+  툴리바딘:'tullibardine', 버건디:'burgundy', 블레어:'blair', 아톨:'athol', 오켄토션:'auchentoshan', 아메리칸:'american', 쓰리:'three',
+  우드:'wood', 글렌킨치:'glenkinchie', 라프로익:'laphroaig', 쿼터:'quarter', 로어:'lore', 라가불린:'lagavulin', 디스틸러스:'distillers',
+  에디션:'edition', 아드벡:'ardbeg', 우거다일:'uigeadail', 코리브레칸:'corryvreckan', 안오어:'an oa', 비스티:'beastie', 보모어:'bowmore',
+  쿨일라:'caol ila', 브룩라디:'bruichladdich', 더:'the', 클래식:'classic', 라디:'laddie', 포트:'port', 샬롯:'charlotte', 옥토모어:'octomore',
+  부나하벤:'bunnahabhain', 킬호만:'kilchoman', 마키어:'machir', 베이:'bay', 탈리스커:'talisker', 스톰:'storm', 하이랜드:'highland',
+  파크:'park', 스캐파:'scapa', 스카렌:'skiren', 아란:'arran', 바렐:'barrel', 리저브:'reserve', 토버모리:'tobermory', 레다이그:'ledaig',
+  쥬라:'jura', 스프링뱅크:'springbank', 롱로우:'longrow', 피티드:'peated', 헤이즐번:'hazelburn', 킬커란:'kilkerran', 스코시아:'scotia',
+  조니워커:'johnnie walker', 레드:'red', 라벨:'label', 블랙:'black', 그린:'green', 골드:'gold', 블루:'blue', 시바스:'chivas', 리갈:'regal',
+  미즈나라:'mizunara', 살루트:'salute', 발렌타인:'ballantines', 파이니스트:'finest', 듀어스:'dewars', 화이트:'white', 페이머스:'famous',
+  그라우스:'grouse', 'J&B':'j b', 레어:'rare', 커티삭:'cutty sark', 그란츠:'grants', 벨즈:'bells', 파:'parr', 호스:'horse', 티처스:'teachers',
+  크림:'cream', 윈저:'windsor', 임페리얼:'imperial', 몽키:'monkey', 숄더:'shoulder', 빅:'big', 피트:'peat', 컴패스:'compass', 박스:'box',
+  몬스터:'monster', 오차드:'orchard', 하우스:'house', 야마자키:'yamazaki', 하쿠슈:'hakushu', 히비키:'hibiki', 재패니즈:'japanese',
+  하모니:'harmony', 산토리:'suntory', 가쿠빈:'kakubin', 토키:'toki', 치타:'chita', 요이치:'yoichi', 싱글몰트:'single malt',
+  미야기쿄:'miyagikyo', 니카:'nikka', 프롬:'from', 배럴:'barrel', 코페이:'coffey', 그레인:'grain', 다케츠루:'taketsuru', 퓨어:'pure',
+  마르스:'mars', 이와이:'iwai', 트래디션:'tradition', 카발란:'kavalan', 콘서트마스터:'concertmaster', 솔리스트:'solist', 비노:'vinho',
+  바리크:'barrique', 암룻:'amrut', 퓨전:'fusion', 폴:'paul', 존:'john', 브릴리언스:'brilliance', 제임슨:'jameson', 레드브레스트:'redbreast',
+  스팟:'spot', 파워스:'powers', 부시밀스:'bushmills', 부시:'bush', 털라모어:'tullamore', 듀:'dew', 틸링:'teeling', 스몰:'small',
+  배치:'batch', 코네마라:'connemara', 미들턴:'midleton', 베리:'very', 버팔로:'buffalo', 트레이스:'trace', 이글:'eagle', 'E.H.':'e h',
+  테일러:'taylor', 블랑톤:'blantons', 웰러:'weller', 스페셜:'special', 파피:'pappy', 반:'van', 윙클:'winkle', 메이커스:'makers',
+  마크:'mark', 우드포드:'woodford', 오크드:'oaked', 와일드:'wild', 터키:'turkey', 브리드:'breed', 러셀스:'russells', 짐:'jim', 빔:'beam',
+  놉:'knob', 크릭:'creek', 베이커스:'bakers', 부커스:'bookers', 베이질:'basil', 헤이든:'haydens', 포:'four', 로지스:'roses', 싱글:'single',
+  엘라이저:'elijah', 크레이그:'craig', 에반:'evan', 윌리엄스:'williams', 포레스터:'forester', 엔젤스:'angels', 엔비:'envy', 불렛:'bulleit',
+  버번:'bourbon', 풀:'full', 프루프:'proof', 미치터스:'michters', 'US*1':'us 1', 엘머:'elmer', 'T.':'t', 리:'lee', 헤븐힐:'heaven hill',
+  보틀드:'bottled', 인:'in', 본드:'bond', 잭:'jack', 다니엘:'daniels', 'No.7':'no 7', 젠틀맨:'gentleman', 조지:'george', 디켈:'dickel',
+  'No.12':'no 12', 라이:'rye', 리튼하우스:'rittenhouse', 사제락:'sazerac', 크라운:'crown', 로열:'royal', 캐나디안:'canadian', 클럽:'club',
+  '12년':'12',
+};
+// 첫 낱말만으로는 브랜드가 정해지지 않는 경우 (두 번째 낱말까지 봄)
+const KO_GENERIC = ['올드','로얄','로열','글렌','로크','블레어','하이랜드','페이머스','몽키','빅','컴패스','폴','버팔로','이글','와일드','짐','놉','포',
+  '엘라이저','에반','엔젤스','엘머','잭','조지','크라운','캐나디안','메이커스','우드포드','파피','베이질','화이트','블랙','더','디','레드'];

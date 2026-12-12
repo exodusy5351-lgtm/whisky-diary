@@ -169,7 +169,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <select id="qs"><option value="">이름순</option><option value="abv">도수 높은 순</option><option value="age">숙성 긴 순</option><option value="ppm">피트 강한 순</option><option value="price">최저가 싼 순</option></select>
     </div>
     <label class="inline"><input type="checkbox" id="qp">최저가가 있는 것만</label>
-    <p class="mut">도수와 숙성 표기는 출시 시기나 유통 국가에 따라 다를 수 있어요. 최저가는 확인한 날짜와 출처를 같이 보여 주고, 찾지 못한 것은 비워 둬요. "🔎 웹에서 찾기"를 누르면 맛 노트와 지금 가격을 웹에서 찾아와요 (Gemini 키 필요).</p>
+    <p class="mut">도수와 숙성 표기는 출시 시기나 유통 국가에 따라 다를 수 있어요. 최저가는 확인한 날짜와 출처를 같이 보여 주고, 찾지 못한 것은 비워 둬요. "🔎 웹에서 찾기"를 누르면 맛 노트와 지금 가격을 웹에서 찾아와요 (설정의 선택 항목인 Gemini 키가 있을 때).</p>
     <p class="mut" id="pricenote"></p>
     <div id="catalog"></div>
   </section>
@@ -190,8 +190,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <p class="mut">설치하면 인터넷이 없어도 열려요. 웹 검색·라벨 스캔만 인터넷이 필요해요.</p>
     </div>
     <div class="card">
-      <h2>📷 AI 라벨 스캐너 (Gemini)</h2>
-      <p class="mut">Google AI Studio(aistudio.google.com)에서 API 키를 발급받아 넣으면, 라벨 사진만으로 스펙이 자동 입력돼요. 키는 이 기기에만 저장됩니다.</p>
+      <h2>📷 사진으로 자동 입력 (취미반)</h2>
+      <p class="mut">라벨 사진을 찍으면 위스키 이름을 찾아 정보와 최저가를 채워요. 취미반 비밀번호만 한 번 넣으면 되고, 개인 키는 필요 없어요. 한 사람이 하루에 쓸 수 있는 횟수가 정해져 있어요.</p>
+      <label>취미반 비밀번호<input id="clubkey" type="password" autocomplete="off"></label>
+      <button onclick="saveClub()">저장</button> <span id="clubmsg" class="mut"></span>
+    </div>
+    <details class="card">
+      <summary><b>선택: 내 Gemini 키 (웹 검색·맛 노트까지)</b></summary>
+      <p class="mut">없어도 돼요. 넣으면 사진 인식에 이 키를 쓰고, 웹에서 맛 노트와 지금 최저가도 찾아 줘요. 무료 사용량은 키 주인의 구글 계정 몫이에요. 키는 이 기기에만 저장됩니다.</p>
       <details><summary class="mut">처음이면: 키 받는 법 (3분)</summary><ol class="mut">
         <li>폰이나 PC에서 구글 계정으로 aistudio.google.com 에 들어가요.</li>
         <li>왼쪽 메뉴의 <b>Get API key</b>에서 새 키를 만들어요.</li>
@@ -200,7 +206,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <label>API 키<input id="gkey" type="password" autocomplete="off"></label>
       <label>모델<input id="gmodel" placeholder="gemini-2.5-flash"></label>
       <button onclick="saveSettings()">저장</button>
-    </div>
+    </details>
     <div class="card">
       <h2>💾 백업</h2>
       <p class="mut">데이터는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 백업하세요.</p>
@@ -221,7 +227,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <dialog id="bd"><form id="bf">
   <div class="top"><h2>바틀</h2><button type="button" class="sub" onclick="$('#bd').close()">닫기</button></div>
   <input type="hidden" name="id"><input type="hidden" name="desc"><input type="hidden" name="photo"><input type="hidden" name="marketEst"><input type="hidden" name="web"><input type="hidden" name="marketSrc">
-  <div class="row"><button type="button" onclick="$('#scan').click()">📷 라벨 스캔으로 자동 입력 (AI)</button><button type="button" class="sub" onclick="$('#pick').click()">🖼 사진만 넣기</button></div>
+  <div class="row"><button type="button" onclick="$('#scan').click()">📷 라벨 사진으로 자동 입력</button><button type="button" class="sub" onclick="$('#pick').click()">🖼 사진만 넣기</button></div>
   <input type="file" id="scan" accept="image/*" capture="environment" hidden>
   <input type="file" id="pick" accept="image/*" hidden>
   <span id="scanmsg" class="mut"></span>
@@ -333,6 +339,36 @@ const SEASON = {'겨울':[3,4,1,3,3], '봄':[0,1,4,1,1], '여름':[1,1,5,1,0], '
 // catalog.js 한 줄: [이름, 분류, 지역, 숙성, 도수, 맛태그, 설명, (선택) {distillery, cask, ppm, cs, nose, palate, finish, en, src}]
 const CATALOG = CATALOG_RAW.map(([name, type, region, age, abv, tags, desc, more]) => ({...(more || {}), name, type, region, age, abv, tags: tags.split(','), desc}));
 const cat = name => CATALOG.find(c => c.name === name);
+// ── 라벨(영문) → 위스키 정보 목록에서 찾기 (catalog.js의 KO_EN 낱말 표 사용) ──
+const normEn = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’`]/g, '')
+  .replace(/(\d)\.(\d)/g, '$1§$2').replace(/[^a-z0-9§]+/g, ' ').replace(/§/g, '.').trim();
+const enOf = w => /^[\d.]+$/.test(w) ? w : normEn(KO_EN[w] ?? '');
+const CAT_TOK = CATALOG.map(c => {
+  const words = c.name.split(/\s+/), toks = words.map(enOf).join(' ').split(' ').filter(Boolean);
+  const brand = (KO_GENERIC.includes(words[0]) && words[1] ? words.slice(0, 2) : words.slice(0, 1)).map(enOf).join(' ').split(' ').filter(Boolean);
+  return {c, toks, brand, alt: c.en ? normEn(c.en).split(' ') : null};
+});
+function matchLabel(l) {
+  if (!l) return null;
+  const all = new Set(normEn([l.name_en, l.brand, l.edition, l.cask, ...(l.words || []), l.age > 0 ? l.age : ''].join(' ')).split(' ').filter(Boolean));
+  const nameT = new Set(normEn([l.name_en, l.edition].join(' ')).split(' ').filter(Boolean));
+  let best = null;
+  for (const {c, toks, brand, alt} of CAT_TOK) {
+    for (const t of alt ? [toks, alt] : [toks]) {
+      if (!brand.every(b => all.has(b)) && t === toks) continue;
+      if (t === alt && !t.slice(0, 1).every(b => all.has(b))) continue;
+      if (!t.filter(x => /^\d/.test(x)).every(x => all.has(x))) continue; // 숫자(숙성·에디션)는 꼭 같아야 함
+      if (+l.age > 0 && c.age > 0 && +l.age !== c.age) continue;
+      let score = t.filter(x => all.has(x)).length / t.length;
+      if (score < 0.6) continue;
+      score += 0.3 * t.filter(x => nameT.has(x)).length / Math.max(1, nameT.size);
+      if (+l.age > 0 && !c.age) score -= 0.2;
+      if (+l.abv > 0 && c.abv && Math.abs(l.abv - c.abv) > 2) score -= 0.15;
+      if (!best || score > best.score) best = {c, score};
+    }
+  }
+  return best?.c || null;
+}
 
 let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db = db || {bottles: [], logs: []};
@@ -758,7 +794,60 @@ $('#pick').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (file && await keepPhoto(file)) $('#scanmsg').textContent = '사진을 넣었어요. 저장하면 바틀 사진이 돼요.';
 };
-// ── Gemini 호출 (키는 이 기기에만 저장) ──
+// ── 취미반 라벨 인식 (Cloudflare Worker, 회원은 비밀번호만) ──
+const SCAN_URL = ''; // 승현님이 Worker를 만든 뒤 주소를 넣음 (예 https://whisky-label.<이름>.workers.dev)
+const clubKey = () => localStorage.getItem(KEY + '-club') || '';
+const cfReady = () => !!(SCAN_URL && clubKey());
+function deviceId() {
+  let d = localStorage.getItem(KEY + '-device');
+  if (!d) {
+    d = (crypto.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)).replace(/[^A-Za-z0-9-]/g, '');
+    localStorage.setItem(KEY + '-device', d);
+  }
+  return d;
+}
+async function cfReadLabel(file) {
+  const image = await shrinkTo(file, 1024, .8);
+  let r;
+  try { r = await fetch(SCAN_URL, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Club-Key': clubKey()}, body: JSON.stringify({image, device: deviceId()})}); }
+  catch { throw new Error('인터넷 연결을 확인해 주세요'); }
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+  return j;
+}
+// 목록에서 찾으면 목록 정보·최저가로 채우고, 라벨에만 있는 값(용량, 배치마다 다른 도수)을 더함
+function applyCfLabel(l) {
+  const f = $('#bf'), c = matchLabel(l), got = {};
+  if (c) fillFromCatalog(c);
+  else if (l.name_en) got.name = l.name_en;
+  if (+l.volume > 0) got.volume = Math.round(+l.volume);
+  if (+l.abv > 0 && (!c || Math.abs(l.abv - c.abv) >= 0.5)) got.abv = +l.abv;
+  if (!c) {
+    if (+l.age > 0) got.age = +l.age;
+    if (l.cask) got.cask = l.cask;
+    if (l.brand) got.distillery = l.brand;
+  }
+  if (l.cask_strength) got.cs = true;
+  fill(f, got);
+  markUnsure(c ? ['name'] : Object.keys(got));
+  return c;
+}
+async function cfScan(file, kept) {
+  const msg = $('#scanmsg');
+  msg.textContent = '라벨 읽는 중… (5~20초)';
+  let j;
+  try { j = await cfReadLabel(file); }
+  catch (err) { msg.textContent = '라벨을 읽지 못했어요: ' + err.message; return; }
+  const c = applyCfLabel(j.label || {});
+  const left = j.left != null ? ` 오늘 ${j.left}번 더 쓸 수 있어요.` : '';
+  msg.textContent = c
+    ? `✓ 라벨을 읽고 "${c.name}"(으)로 채웠어요${kept ? ' (사진도 넣었어요)' : ''}. 이름이 맞는지 확인하고 저장하세요.${left}`
+    : j.label?.name_en
+      ? `라벨에서 읽은 것만 넣었어요. 위스키 정보 목록에 없는 병이라 이름과 나머지 칸을 확인해 주세요.${left}`
+      : `라벨 글자를 읽지 못했어요. 라벨이 잘 보이게 다시 찍거나 이름을 직접 넣어 주세요.${left}`;
+}
+
+// ── Gemini 호출 (선택 사항, 키는 이 기기에만 저장) ──
 const gKey = () => localStorage.getItem(KEY + '-gkey');
 const gModel = () => localStorage.getItem(KEY + '-gmodel') || 'gemini-2.5-flash';
 async function gemini(parts, {search = false, json = false} = {}) {
@@ -895,8 +984,13 @@ let scanning = false;
 async function scanFile(file) {
   const msg = $('#scanmsg');
   const kept = await keepPhoto(file); // 스캔한 라벨 사진은 바틀 사진으로 남김
-  if (!gKey()) { msg.textContent = (kept ? '사진은 넣었어요. ' : '') + '자동 입력은 설정 탭에서 Gemini API 키를 넣으면 돼요.'; return; }
   if (scanning) return;
+  if (!gKey()) {
+    if (!cfReady()) { msg.textContent = (kept ? '사진은 넣었어요. ' : '') + (SCAN_URL ? '자동 입력은 설정 탭에서 취미반 비밀번호를 넣으면 돼요.' : '사진 자동 입력은 준비 중이에요. 이름을 고르면 정보가 채워져요.'); return; }
+    scanning = true;
+    try { await cfScan(file, kept); } finally { scanning = false; }
+    return;
+  }
   scanning = true;
   try {
     msg.textContent = '① 라벨 읽는 중…';
@@ -922,7 +1016,7 @@ $('#quick').onchange = e => { const file = e.target.files[0]; e.target.value = '
 async function webFillForm() {
   const f = $('#bf'), name = f.name.value.trim(), msg = $('#scanmsg');
   if (!name) return alert('위스키 이름을 먼저 넣어 주세요');
-  if (!gKey()) { msg.textContent = '웹에서 채우려면 설정 탭에서 Gemini API 키를 넣어 주세요.'; return; }
+  if (!gKey()) { msg.textContent = '웹에서 채우기는 설정 탭의 선택 항목(Gemini 키)을 넣은 경우에만 돼요. 목록에 있는 위스키는 이름만 고르면 정보·최저가가 채워져요.'; return; }
   msg.textContent = '웹에서 정보·최저가 찾는 중… (10~30초)';
   try { applyWeb(await webLookup(name, cat(name)?.en)); msg.textContent = '✓ 빈칸을 웹 검색으로 채웠어요. 노란 칸만 확인하고 저장하세요.'; }
   catch (err) { msg.textContent = '웹 검색 실패: ' + err.message; }
@@ -1145,7 +1239,7 @@ function catalogCard(c, i) {
 }
 async function catalogWeb(i, btn) {
   const c = CATALOG[i], m = $('#catmsg-' + i);
-  if (!gKey()) { m.textContent = '설정 탭에서 Gemini API 키를 넣으면 쓸 수 있어요.'; return; }
+  if (!gKey()) { m.textContent = '웹에서 찾기는 설정 탭의 선택 항목(Gemini 키)이 있을 때만 돼요. 위 정보와 최저가는 키 없이도 보여요.'; return; }
   btn.disabled = true; m.textContent = '웹에서 찾는 중… (10~30초)';
   try {
     const w = await webLookup(c.name, c.en);
@@ -1171,6 +1265,11 @@ function renderCatalog() {
 
 // ── 설정·백업 ──
 $('#gkey').value = localStorage.getItem(KEY + '-gkey') || '';
+$('#clubkey').value = clubKey();
+function saveClub() {
+  localStorage.setItem(KEY + '-club', $('#clubkey').value.trim());
+  $('#clubmsg').textContent = $('#clubkey').value.trim() ? '저장했어요' : '지웠어요';
+}
 $('#gmodel').value = localStorage.getItem(KEY + '-gmodel') || '';
 function saveSettings() {
   localStorage.setItem(KEY + '-gkey', $('#gkey').value.trim());
