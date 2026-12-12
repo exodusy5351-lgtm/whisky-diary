@@ -795,7 +795,7 @@ $('#pick').onchange = async e => {
   if (file && await keepPhoto(file)) $('#scanmsg').textContent = '사진을 넣었어요. 저장하면 바틀 사진이 돼요.';
 };
 // ── 취미반 라벨 인식 (Cloudflare Worker, 회원은 비밀번호만) ──
-const SCAN_URL = ''; // 승현님이 Worker를 만든 뒤 주소를 넣음 (예 https://whisky-label.<이름>.workers.dev)
+const SCAN_URL = 'https://whisky-label.exodusy5351.workers.dev';
 const clubKey = () => localStorage.getItem(KEY + '-club') || '';
 const cfReady = () => !!(SCAN_URL && clubKey());
 function deviceId() {
