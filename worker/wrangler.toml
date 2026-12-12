@@ -1,0 +1,10 @@
+name = "whisky-label"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "df1447d1fdb142108973f72f3981b982"
