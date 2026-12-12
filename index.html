@@ -5,14 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16100c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="위스키">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>위스키 다이어리</title>
 <style>
 :root{--bg:#16100c;--card:#241a14;--card2:#2e2219;--fg:#f3e9dc;--mut:#b09a83;--acc:#d4943a;--acc2:#6fb3a8;--line:#3d2e23;--warn:#e0723a}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--fg);padding-bottom:env(safe-area-inset-bottom)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
 h1{margin:0 0 8px;font-size:1.3em;text-align:center;color:var(--acc)}
 h2{font-size:1.1em;margin:8px 0}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:760px;margin:auto}
@@ -49,6 +54,11 @@ svg text{fill:var(--mut);font-size:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 44px}
 .ok{color:#8fd19e}.bad{color:#ff9a7a}
+.unsure{outline:2px solid #e0b23a;outline-offset:1px}
+.src a{color:var(--acc2);margin-right:8px;font-size:.85em}
+.price{font-weight:700;color:var(--acc)}
+.gsugg{width:100%;height:64px;border:0;background:transparent;margin-top:4px}
+.hide{display:none!important}
 .bar{height:8px;border-radius:4px;background:var(--acc);display:inline-block;vertical-align:middle;margin-right:6px}
 table{width:100%;border-collapse:collapse;font-size:.9em}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 td.n,th.n{text-align:right;white-space:nowrap}
@@ -74,6 +84,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <main>
   <section id="bottles" class="on">
+    <div id="installbar" class="card hide"><div class="top"><span>📱 위스키 다이어리를 앱으로 설치할 수 있어요</span><span><button onclick="installApp()">설치</button> <button class="sub" onclick="hideInstallBar()">나중에</button></span></div></div>
     <div id="alerts"></div>
     <div id="summary"></div>
     <div class="row">
@@ -81,7 +92,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <select id="bt"></select>
       <select id="bs"><option value="">전체 상태</option><option value="open">개봉</option><option value="sealed">미개봉</option><option value="empty">빈 병</option></select>
     </div>
-    <button class="wide" onclick="openBottleForm()">+ 바틀 추가</button>
+    <div class="row"><button class="wide" onclick="$('#quick').click()">📷 사진 찍어 바로 등록</button><button class="wide sub" onclick="openBottleForm()">+ 직접 입력</button></div>
+    <input type="file" id="quick" accept="image/*" capture="environment" hidden>
     <div id="blist"></div>
   </section>
 
@@ -148,12 +160,34 @@ td.n,th.n{text-align:right;white-space:nowrap}
   </section>
 
   <section id="info">
-    <input id="q" type="search" placeholder="이름, 지역, 맛으로 검색 (예: 아일라, 셰리)" style="width:100%">
-    <p class="mut">대표 위스키 정보입니다. 도수와 숙성 표기는 출시 시기나 유통 국가에 따라 다를 수 있어요.</p>
+    <input id="q" type="search" placeholder="이름, 증류소, 지역, 캐스크, 맛으로 검색 (예: 옥토모어, 셰리)" style="width:100%">
+    <div class="row" style="margin-top:8px">
+      <select id="qt"><option value="">전체 분류</option></select>
+      <select id="qr"><option value="">전체 지역</option></select>
+      <select id="qf"><option value="">맛 전체</option></select>
+      <select id="qs"><option value="">이름순</option><option value="abv">도수 높은 순</option><option value="age">숙성 긴 순</option><option value="ppm">피트 강한 순</option><option value="price">최저가 싼 순</option></select>
+    </div>
+    <label class="inline"><input type="checkbox" id="qp">최저가가 있는 것만</label>
+    <p class="mut">도수와 숙성 표기는 출시 시기나 유통 국가에 따라 다를 수 있어요. 최저가는 확인한 날짜와 출처를 같이 보여 주고, 찾지 못한 것은 비워 둬요. "🔎 웹에서 찾기"를 누르면 맛 노트와 지금 가격을 웹에서 찾아와요 (Gemini 키 필요).</p>
+    <p class="mut" id="pricenote"></p>
     <div id="catalog"></div>
   </section>
 
   <section id="settings">
+    <div class="card">
+      <h2>📱 앱으로 설치</h2>
+      <p id="installstate" class="mut"></p>
+      <button id="installbtn" class="hide" onclick="installApp()">홈 화면에 설치</button>
+      <details><summary>안드로이드 (삼성 갤럭시 등)</summary><ol class="mut">
+        <li>크롬: 오른쪽 위 ⋮ 메뉴 → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b> → 설치</li>
+        <li>삼성 인터넷: 아래 ≡ 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b></li>
+        <li>기록은 브라우저에서 쓰던 것이 그대로 보여요 (같은 주소라 같은 저장소를 써요).</li></ol></details>
+      <details><summary>아이폰</summary><ol class="mut">
+        <li>꼭 <b>사파리</b>로 이 주소를 열어요.</li>
+        <li>아래 공유 버튼(□↑) → <b>홈 화면에 추가</b> → 추가</li>
+        <li><b class="bad">주의:</b> 아이폰은 홈 화면 앱이 사파리와 저장소를 따로 써요. 사파리에 기록이 있다면 먼저 사파리에서 <b>JSON 백업</b>을 받고, 설치한 앱의 설정에서 <b>JSON 합치기</b>로 넣어 주세요.</li></ol></details>
+      <p class="mut">설치하면 인터넷이 없어도 열려요. 웹 검색·라벨 스캔만 인터넷이 필요해요.</p>
+    </div>
     <div class="card">
       <h2>📷 AI 라벨 스캐너 (Gemini)</h2>
       <p class="mut">Google AI Studio(aistudio.google.com)에서 API 키를 발급받아 넣으면, 라벨 사진만으로 스펙이 자동 입력돼요. 키는 이 기기에만 저장됩니다.</p>
@@ -180,14 +214,16 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <dialog id="bd"><form id="bf">
   <div class="top"><h2>바틀</h2><button type="button" class="sub" onclick="$('#bd').close()">닫기</button></div>
-  <input type="hidden" name="id"><input type="hidden" name="desc"><input type="hidden" name="photo"><input type="hidden" name="marketEst">
+  <input type="hidden" name="id"><input type="hidden" name="desc"><input type="hidden" name="photo"><input type="hidden" name="marketEst"><input type="hidden" name="web"><input type="hidden" name="marketSrc">
   <div class="row"><button type="button" onclick="$('#scan').click()">📷 라벨 스캔으로 자동 입력 (AI)</button><button type="button" class="sub" onclick="$('#pick').click()">🖼 사진만 넣기</button></div>
   <input type="file" id="scan" accept="image/*" capture="environment" hidden>
   <input type="file" id="pick" accept="image/*" hidden>
   <span id="scanmsg" class="mut"></span>
+  <div id="webbox" class="card hide"></div>
   <div id="fphoto" class="flex" style="display:none"><img class="thumb" alt=""><span class="mut">이 사진이 바틀 사진으로 저장돼요</span><button type="button" class="sub" onclick="setFormPhoto('')">사진 빼기</button></div>
   <fieldset><legend>기본 스펙</legend>
     <label>위스키명 (목록에서 고르면 자동 입력)<input name="name" list="cat" required></label>
+    <button type="button" class="sub" onclick="webFillForm()">🔎 이 이름으로 웹에서 정보·최저가 채우기</button>
     <div class="row">
       <label>증류소<input name="distillery"></label>
       <label>분류<select name="type"></select></label>
@@ -288,7 +324,8 @@ const SPECIAL = ['생일','기념일','축하/승진'];
 const MOOD = {'상관없음':null, '묵직하고 달콤한 풀셰리':[0,5,2,3,2], '스모키한 피트':[5,1,1,2,2], '가볍고 화사한':[0,1,5,1,0], '스파이시하고 강렬한':[1,1,1,3,5], '부드럽고 달콤한':[0,4,3,3,0]};
 const PAIR = {'없음':null, '시가':[3,4,0,4,2], '다크 초콜릿':[1,5,1,3,2], '치즈':[2,3,3,2,1], '육류/바비큐':[4,2,0,3,3], '과일/디저트':[0,3,5,2,0], '해산물/굴':[5,0,2,1,1]};
 const SEASON = {'겨울':[3,4,1,3,3], '봄':[0,1,4,1,1], '여름':[1,1,5,1,0], '가을':[1,3,2,4,2]};
-const CATALOG = CATALOG_RAW.map(([name, type, region, age, abv, tags, desc]) => ({name, type, region, age, abv, tags: tags.split(','), desc}));
+// catalog.js 한 줄: [이름, 분류, 지역, 숙성, 도수, 맛태그, 설명, (선택) {distillery, cask, ppm, cs, nose, palate, finish, en, src}]
+const CATALOG = CATALOG_RAW.map(([name, type, region, age, abv, tags, desc, more]) => ({...(more || {}), name, type, region, age, abv, tags: tags.split(','), desc}));
 const cat = name => CATALOG.find(c => c.name === name);
 
 let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -483,20 +520,28 @@ $('#sliders').innerHTML = AXES.map(([k, label]) => `<label>${label} <b id="sv-${
 
 // ── 바틀 ──
 function fillFromCatalog(c) {
-  fill($('#bf'), {name: c.name, type: c.type, region: c.region, age: c.age, abv: c.abv, desc: c.desc, tags: c.tags});
+  const o = {name: c.name, type: c.type, region: c.region, age: c.age, abv: c.abv, desc: c.desc, tags: c.tags};
+  for (const k of ['distillery', 'cask', 'ppm', 'cs']) if (c[k] != null) o[k] = c[k];
+  fill($('#bf'), o);
+  // 이 위스키를 웹에서 찾아 둔 최저가가 있으면 국내 시세 칸이 비었을 때만 채움
+  const pr = bestPrice(c.name), f = $('#bf');
+  if (pr && (!f.marketPrice.value || f.marketEst.value === '1')) setFormPrice(pr);
 }
 $('#bf').name.addEventListener('change', e => { const c = cat(e.target.value); if (c) fillFromCatalog(c); });
 
 let wishToRemove = null; // 위시리스트에서 "샀어요"로 연 바틀 폼이 저장되면 그 항목을 뺌
 function openBottleForm(id) {
-  const f = $('#bf'); f.reset(); f.id.value = ''; f.desc.value = ''; f.photo.value = ''; f.marketEst.value = ''; $('#scanmsg').textContent = '';
+  const f = $('#bf'); f.reset(); f.id.value = ''; f.desc.value = ''; f.photo.value = ''; f.marketEst.value = ''; f.web.value = ''; f.marketSrc.value = ''; $('#scanmsg').textContent = '';
+  markUnsure([]); $('#webbox').classList.add('hide'); f.type.dataset.set = id ? '1' : '';
   wishToRemove = null;
-  if (id) { fill(f, bottle(id)); f.marketEst.value = bottle(id).marketEst ? '1' : ''; }
+  if (id) { const b = bottle(id); fill(f, b); f.marketEst.value = b.marketEst ? '1' : ''; f.web.value = b.web ? JSON.stringify(b.web) : ''; f.marketSrc.value = b.marketSrc ? JSON.stringify(b.marketSrc) : ''; }
   setFormPhoto(f.photo.value); showEst();
   $('#dd').close(); $('#bd').showModal();
 }
-const showEst = () => $('#mest').textContent = $('#bf').marketEst.value === '1' && $('#bf').marketPrice.value ? '(AI 추정)' : '';
-$('#bf').marketPrice.addEventListener('input', () => { $('#bf').marketEst.value = ''; showEst(); });
+const jsonOr = (v, d = null) => { try { return v ? JSON.parse(v) : d; } catch { return d; } };
+const srcText = m => m ? `(웹 검색: ${[m.seller, m.date && m.date + ' 기준'].filter(Boolean).join(' · ') || '출처 있음'})` : '';
+const showEst = () => { const f = $('#bf'); $('#mest').textContent = !f.marketPrice.value ? '' : f.marketEst.value === '1' ? '(AI 추정)' : srcText(jsonOr(f.marketSrc.value)); };
+$('#bf').marketPrice.addEventListener('input', () => { $('#bf').marketEst.value = ''; $('#bf').marketSrc.value = ''; showEst(); });
 function setFormPhoto(url) {
   $('#bf').photo.value = url || '';
   $('#fphoto').style.display = url ? '' : 'none';
@@ -510,6 +555,7 @@ $('#bf').onsubmit = e => {
   const prev = bottle(d.id);
   const b = {...prev, ...d, id: d.id || uid(), age: num('age'), abv: num('abv'), ppm: num('ppm'), price: num('price'),
     marketPrice: num('marketPrice'), volume: num('volume'), marketEst: d.marketEst === '1' && d.marketPrice !== '',
+    web: jsonOr(d.web), marketSrc: d.marketPrice !== '' ? jsonOr(d.marketSrc) : null,
     level: +d.level, cs: f.cs.checked, tags: fd.getAll('tag')};
   upsert(db.bottles, b);
   const wish = wishToRemove; if (wish) db.wish = db.wish.filter(w => w.id !== wish);
@@ -549,7 +595,7 @@ function valueCard(b) {
   const r = valueOf(b);
   const lines = [];
   if (r.save != null) lines.push(`<div><b class="${r.save >= 0 ? 'ok' : 'bad'}">${r.save >= 0 ? won(r.save) + ' 아꼈어요' : won(-r.save) + ' 더 줬어요'}</b> <span class="mut">(국내 시세 대비 ${Math.abs(r.pct).toFixed(0)}% ${r.save >= 0 ? '저렴' : '비쌈'})</span></div>`,
-    `<div class="mut">구매가 ${won(b.price)} · 국내 시세 ${won(b.marketPrice)}${b.marketEst ? ' (AI 추정)' : ''}</div>`);
+    `<div class="mut">구매가 ${won(b.price)} · 국내 시세 ${won(b.marketPrice)}${b.marketEst ? ' (AI 추정)' : b.marketSrc ? ' ' + esc(srcText(b.marketSrc)) : ''}</div>`);
   else if (b.price > 0) lines.push(`<div class="mut">구매가 ${won(b.price)} · 국내 시세를 넣으면 얼마나 아꼈는지 보여 줘요</div>`);
   if (r.perGlass) lines.push(`<div>한 잔(${GLASS}ml) <b>${won(r.perGlass)}</b>${b.marketPrice > 0 ? ` <span class="mut">· 국내가로 치면 ${won(b.marketPrice / r.volume * GLASS)}</span>` : ''}</div>`);
   lines.push(`<div class="mut">${r.volume}ml${r.volGuess ? '(기본값)' : ''} 기준 남은 양 약 ${r.left}잔${r.perGlass && r.left ? ` · 남은 술값 약 ${won(r.perGlass * r.left)}` : ''}</div>`);
@@ -583,6 +629,7 @@ function showBottle(id) {
     <div class="mut">${spec(b)}</div>
     ${b.tags.length ? `<div>${b.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
     ${b.desc ? `<p>${esc(b.desc)}</p>` : ''}
+    ${webNotes(b.web)}
     ${care ? `<div class="card warn">⚠️ ${care}</div>` : ''}
     ${valueCard(b)}
     <div class="card">${levelBar(b.level)} ${b.level}% · ${status(b)}
@@ -687,7 +734,7 @@ const SCAN_PROMPT = `이 위스키 병/박스 사진의 라벨을 읽고 아래 
  "distillery": 증류소 한글 표기, "type": ${TYPES.map(t => `"${t}"`).join('|')} 중 하나,
  "region": 예 "스코틀랜드 아일라", "미국 켄터키", "일본", "age": 숫자 (무연산이면 0), "abv": 숫자,
  "cs": 캐스크 스트렝스 여부 true/false, "cask": 캐스크 정보 (예 "셰리 (올로로소)", "버번 + 포트 피니시"), "ppm": 숫자 또는 null,
- "volume": 용량 ml 숫자 (예 700, 750, 1000),
+ "volume": 용량 ml 숫자 (예 700, 750, 1000), "name_en": 라벨에 적힌 영문 이름 그대로 (예 "Octomore 15.1"),
  "market_krw": 이 제품을 한국 국내 주류 매장에서 살 때의 일반적인 소매가 추정 (원, 숫자). 짐작하기 어려우면 null}`;
 // 사진을 줄여 JPEG dataURL로 (AI 전송용 1600px, 바틀 사진 저장용 640px)
 async function shrinkTo(file, max, q) {
@@ -705,36 +752,175 @@ $('#pick').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (file && await keepPhoto(file)) $('#scanmsg').textContent = '사진을 넣었어요. 저장하면 바틀 사진이 돼요.';
 };
-$('#scan').onchange = async e => {
-  const file = e.target.files[0]; e.target.value = '';
-  if (!file) return;
+// ── Gemini 호출 (키는 이 기기에만 저장) ──
+const gKey = () => localStorage.getItem(KEY + '-gkey');
+const gModel = () => localStorage.getItem(KEY + '-gmodel') || 'gemini-2.5-flash';
+async function gemini(parts, {search = false, json = false} = {}) {
+  const key = gKey();
+  if (!key) throw new Error('설정 탭에서 Gemini API 키를 먼저 넣어 주세요');
+  const body = {contents: [{parts}]};
+  if (search) body.tools = [{google_search: {}}]; // 구글 검색 결과를 근거로 답하게 함
+  else if (json) body.generationConfig = {responseMimeType: 'application/json'};
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gModel())}:generateContent`, {
+    method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': key}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || r.status);
+  const c = j.candidates?.[0];
+  return {text: (c?.content?.parts || []).map(p => p.text || '').join(''), meta: c?.groundingMetadata || null};
+}
+function parseJSON(text) {
+  const t = String(text).replace(/```(?:json)?/g, ''), a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('AI 답을 읽지 못했어요');
+  return JSON.parse(t.slice(a, b + 1));
+}
+
+// ── 웹 검색으로 정보·국내 최저가 찾기 (Gemini + Google 검색) ──
+// 검색 출처가 있는 답만 가격으로 씀. 출처가 없거나 범위를 벗어난 가격은 버림(추정값을 가격처럼 보이지 않게).
+const WEB_KEY = KEY + '-web';
+let webCache; try { webCache = JSON.parse(localStorage.getItem(WEB_KEY)) || {}; } catch { webCache = {}; }
+function saveWeb() {
+  const names = Object.keys(webCache).sort((a, b) => (webCache[a].date || '').localeCompare(webCache[b].date || ''));
+  while (names.length > 200) delete webCache[names.shift()]; // 오래된 것부터 정리
+  try { localStorage.setItem(WEB_KEY, JSON.stringify(webCache)); } catch {}
+}
+const WEB_PROMPT = (name, hint) => `Google 검색으로 위스키 "${name}"${hint}을(를) 찾아, 검색 결과에서 확인한 내용만 아래 JSON 하나로 답하세요. 코드 블록이나 다른 말은 쓰지 마세요.
+검색 결과에서 확인하지 못한 값은 반드시 null로 두고, 짐작하거나 지어내지 마세요. 오늘은 ${today()}입니다.
+{"name": 한국에서 흔히 쓰는 한글 이름 (예 "글렌피딕 12", "옥토모어 15.1", "블랑톤 오리지널"), "name_en": 영문 공식 이름,
+ "distillery": 증류소 (한글), "type": ${TYPES.map(t => `"${t}"`).join('|')} 중 하나, "region": 예 "스코틀랜드 아일라", "미국 켄터키", "일본",
+ "age": 숫자 (무연산이면 0), "abv": 숫자, "cs": 캐스크 스트렝스면 true, "cask": 캐스크 (한글, 예 "버번 + 올로로소 셰리 피니시"), "ppm": 피트 수치 숫자 (논피트 0, 모르면 null),
+ "volume": 한국에서 주로 파는 용량 ml,
+ "nose": 향 노트 (한글, 짧게), "palate": 맛 노트, "finish": 여운, "desc": 한두 문장 소개 (한글),
+ "tags": [${TAGS.map(t => `"${t}"`).join(',')}] 중 맞는 것만 담은 배열,
+ "price": 한국 안에서 지금 살 수 있는 가장 싼 판매가. 데일리샷 같은 주류 스마트오더·픽업 앱이나 국내 바틀샵·마트의 판매가만 인정.
+   면세점, 해외 가격, 경매·중고, 오래된 기사 속 가격은 제외. 형식 {"krw": 원 단위 숫자, "ml": 용량, "seller": 판매처 (예 "데일리샷"), "date": 그 가격이 적힌 날짜 "YYYY-MM-DD" (모르면 null)}. 찾지 못하면 null,
+ "unsure": 검색 결과끼리 다르거나 확실하지 않은 항목 이름 배열 (예 ["ppm","cask"])}`;
+function cleanPrice(p, grounded) {
+  const krw = Math.round(+p?.krw);
+  if (!grounded || !(krw >= 5000 && krw <= 50000000)) return null;
+  return {krw, ml: +p.ml > 0 ? Math.round(+p.ml) : null, seller: String(p.seller || '').slice(0, 30),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? p.date : null, checked: today(), via: 'web'};
+}
+async function webLookup(name, en, label) {
+  const hint = [en && `, 영문 ${en}`, label?.abv && `, 라벨 도수 ${label.abv}%`, label?.age && `, 라벨 숙성 ${label.age}년`].filter(Boolean).join('');
+  const {text, meta} = await gemini([{text: WEB_PROMPT(name, hint ? ` (${hint.slice(2)})` : '')}], {search: true});
+  const o = parseJSON(text);
+  const sources = (meta?.groundingChunks || []).map(c => c.web).filter(w => w?.uri).map(w => ({title: String(w.title || '출처').slice(0, 60), uri: w.uri})).slice(0, 6);
+  const grounded = sources.length > 0;
+  const info = {};
+  for (const k of ['name', 'name_en', 'distillery', 'type', 'region', 'cask', 'nose', 'palate', 'finish', 'desc']) if (o[k] != null && o[k] !== '') info[k] = String(o[k]).slice(0, 300);
+  for (const k of ['age', 'abv', 'ppm', 'volume']) if (o[k] != null && o[k] !== '' && isFinite(+o[k])) info[k] = +o[k];
+  if (o.cs != null) info.cs = !!o.cs;
+  if (info.type && !TYPES.includes(info.type)) info.type = '기타';
+  if (Array.isArray(o.tags)) info.tags = o.tags.filter(t => TAGS.includes(t));
+  const w = {name, info, price: cleanPrice(o.price, grounded), sources, grounded, date: today(),
+    unsure: Array.isArray(o.unsure) ? o.unsure.map(String) : [], sugg: meta?.searchEntryPoint?.renderedContent || ''};
+  const keep = {...w}; delete keep.sugg;
+  webCache[name] = keep;
+  if (info.name && info.name !== name && cat(info.name)) webCache[info.name] = keep;
+  saveWeb();
+  return w;
+}
+// 검색 결과 아래에 구글이 요구하는 "Google 검색" 안내를 그대로 보여 줌 (스크립트 없이 격리된 틀 안에)
+const suggFrame = html => html ? `<iframe class="gsugg" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(html)}"></iframe>` : '';
+const srcLinks = list => list?.length ? `<div class="src mut">출처: ${list.map(x => `<a href="${esc(x.uri)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join('')}</div>` : '';
+const noteLines = n => n ? ['nose', 'palate', 'finish'].map((k, i) => n[k] ? `<div>${['👃', '👅', '🏁'][i]} ${esc(n[k])}</div>` : '').join('') : '';
+const webNotes = web => web ? `<div class="card">${noteLines(web.notes)}<div class="mut">🔎 ${esc(web.date || '')} 웹 검색으로 채운 정보${web.unsure?.length ? ' · 확실하지 않은 항목: ' + esc(web.unsure.join(', ')) : ''}</div>${srcLinks(web.sources)}</div>` : '';
+const FIELD_KO = {name: '이름', distillery: '증류소', type: '분류', region: '지역', age: '숙성', abv: '도수', cs: 'CS', cask: '캐스크', ppm: '피트', volume: '용량', price: '최저가'};
+function markUnsure(names) {
+  const f = $('#bf');
+  f.querySelectorAll('.unsure').forEach(el => el.classList.remove('unsure'));
+  for (const n of names) if (f.elements[n]) f.elements[n].classList?.add('unsure');
+}
+$('#bf').addEventListener('input', e => e.target.classList.remove('unsure'));
+$('#bf').type.addEventListener('change', () => { $('#bf').type.dataset.set = '1'; });
+function setFormPrice(pr) {
+  const f = $('#bf');
+  f.marketPrice.value = pr.krw; f.marketEst.value = '';
+  f.marketSrc.value = JSON.stringify({seller: pr.seller, date: pr.date, checked: pr.checked, ml: pr.ml});
+  showEst();
+}
+// 폼에서 비어 있는 칸만 웹 결과로 채움 (라벨에서 읽었거나 직접 넣은 값은 그대로)
+function applyWeb(w) {
+  const f = $('#bf'), i = w.info, filled = [];
+  if (i.name && !cat(f.name.value) && cat(i.name)) { f.name.value = i.name; fillFromCatalog(cat(i.name)); }
+  for (const k of ['distillery', 'type', 'region', 'age', 'abv', 'cask', 'ppm', 'volume']) {
+    const el = f.elements[k];
+    // 분류는 목록이라 늘 값이 있음: 직접 고르거나 라벨·위스키 정보에서 정해지지 않았을 때만 바꿈
+    const empty = k === 'type' ? !f.type.dataset.set && !cat(f.name.value) : String(el?.value ?? '').trim() === '';
+    if (i[k] == null || !el || !empty) continue;
+    el.value = i[k]; filled.push(k);
+  }
+  if (i.cs && !f.cs.checked) { f.cs.checked = true; filled.push('cs'); }
+  if (i.tags?.length && !f.querySelector('[name=tag]:checked')) f.querySelectorAll('[name=tag]').forEach(c => c.checked = i.tags.includes(c.value));
+  if (!f.desc.value && i.desc) f.desc.value = i.desc;
+  f.web.value = JSON.stringify({date: w.date, notes: {nose: i.nose, palate: i.palate, finish: i.finish}, sources: w.sources, unsure: w.unsure.filter(k => FIELD_KO[k]).map(k => FIELD_KO[k]), en: i.name_en});
+  if (w.price && (!f.marketPrice.value || f.marketEst.value === '1' || f.marketSrc.value)) setFormPrice(w.price);
+  // 출처가 없으면 웹에서 채운 칸 모두, 있으면 AI가 확실하지 않다고 한 칸만 노랗게
+  markUnsure(w.grounded ? w.unsure : filled);
+  const p = w.price;
+  $('#webbox').innerHTML = `<b>🔎 웹 검색으로 채웠어요</b> <span class="mut">${w.date}</span>
+    ${w.grounded ? '' : '<div class="bad">검색 출처를 받지 못해 정확하지 않을 수 있어요. 노란 칸을 꼭 확인하세요.</div>'}
+    ${w.grounded && w.unsure.length ? `<div class="mut">노란 칸은 확실하지 않아요: ${esc(w.unsure.map(k => FIELD_KO[k] || k).join(', '))}</div>` : ''}
+    <div>${p ? `국내 최저가 <span class="price">${won(p.krw)}</span> <span class="mut">${esc([p.ml && p.ml + 'ml', p.seller, p.date && p.date + ' 기준'].filter(Boolean).join(' · '))}</span>` : '<span class="mut">국내 최저가는 찾지 못했어요 (비워 둠).</span>'}</div>
+    ${noteLines(i)}${srcLinks(w.sources)}${suggFrame(w.sugg)}`;
+  $('#webbox').classList.remove('hide');
+}
+
+// ── 사진 → 라벨 읽기 → 웹 검색으로 나머지 채우기 → 확인하고 저장 ──
+async function readLabel(file) {
+  const {text} = await gemini([{inline_data: {mime_type: 'image/jpeg', data: await shrink(file)}}, {text: SCAN_PROMPT}], {json: true});
+  return parseJSON(text);
+}
+function applyLabel(o) {
+  const c = cat(o.name);
+  if (c) fillFromCatalog(c);
+  const got = Object.fromEntries(Object.entries(o).filter(([k, v]) => v != null && v !== '' && k !== 'market_krw' && k !== 'name_en'));
+  if (got.type && !TYPES.includes(got.type)) got.type = '기타';
+  if (!(+got.volume > 0)) delete got.volume;
+  fill($('#bf'), got);
+  if (got.type) $('#bf').type.dataset.set = '1';
+}
+function applyLabelEstimate(o) {
+  const f = $('#bf'), est = Math.round(+o.market_krw / 1000) * 1000;
+  if (est > 0 && (!f.marketPrice.value || f.marketEst.value === '1')) { f.marketPrice.value = est; f.marketEst.value = '1'; f.marketSrc.value = ''; showEst(); }
+  return est > 0;
+}
+let scanning = false;
+async function scanFile(file) {
   const msg = $('#scanmsg');
   const kept = await keepPhoto(file); // 스캔한 라벨 사진은 바틀 사진으로 남김
-  const key = localStorage.getItem(KEY + '-gkey');
-  if (!key) { msg.textContent = (kept ? '사진은 넣었어요. ' : '') + '자동 입력은 설정 탭에서 Gemini API 키를 넣으면 돼요.'; return; }
-  msg.textContent = '라벨 읽는 중…';
+  if (!gKey()) { msg.textContent = (kept ? '사진은 넣었어요. ' : '') + '자동 입력은 설정 탭에서 Gemini API 키를 넣으면 돼요.'; return; }
+  if (scanning) return;
+  scanning = true;
   try {
-    const model = localStorage.getItem(KEY + '-gmodel') || 'gemini-2.5-flash';
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': key},
-      body: JSON.stringify({contents: [{parts: [{inline_data: {mime_type: 'image/jpeg', data: await shrink(file)}}, {text: SCAN_PROMPT}]}],
-        generationConfig: {responseMimeType: 'application/json'}})});
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || r.status);
-    const o = JSON.parse(j.candidates[0].content.parts[0].text);
-    const c = cat(o.name);
-    if (c) fillFromCatalog(c);
-    const got = Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
-    if (got.type && !TYPES.includes(got.type)) got.type = '기타';
-    if (!(+got.volume > 0)) delete got.volume;
-    const f = $('#bf'), est = Math.round(+o.market_krw / 1000) * 1000;
-    fill(f, got);
-    // 국내 시세: 직접 넣은 값이 있으면 그대로 두고, 비어 있거나 이전 추정값일 때만 AI 추정으로 채움
-    if (est > 0 && (!f.marketPrice.value || f.marketEst.value === '1')) { f.marketPrice.value = est; f.marketEst.value = '1'; }
-    showEst();
-    msg.textContent = '✓ 자동 입력했어요' + (kept ? ' (라벨 사진도 바틀 사진으로 넣었어요)' : '') + '. 내용을 확인하고 저장하세요.' + (est > 0 ? ' 국내 시세는 AI 추정이에요.' : '');
-  } catch (err) { msg.textContent = '스캔 실패: ' + err.message; }
-};
+    msg.textContent = '① 라벨 읽는 중…';
+    let o;
+    try { o = await readLabel(file); applyLabel(o); }
+    catch (err) { msg.textContent = '라벨을 읽지 못했어요: ' + err.message; return; }
+    const name = o.name || $('#bf').name.value.trim();
+    if (!name) { msg.textContent = '라벨에서 이름을 읽지 못했어요. 이름을 넣고 "웹에서 채우기"를 눌러 보세요.'; return; }
+    msg.textContent = '② 웹에서 정보·최저가 찾는 중… (10~30초)';
+    try {
+      const w = await webLookup(name, o.name_en, o);
+      applyWeb(w);
+      const est = $('#bf').marketPrice.value === '' && applyLabelEstimate(o); // 웹에서 가격을 못 찾았을 때만 AI 추정(표시됨)
+      msg.textContent = '✓ 라벨과 웹 검색으로 채웠어요' + (kept ? ' (사진도 넣었어요)' : '') + '.' + (est ? ' 최저가는 웹에서 못 찾아 AI 추정으로 넣었어요.' : '') + ' 노란 칸만 확인하고 아래 저장을 누르세요.';
+    } catch (err) {
+      const est = applyLabelEstimate(o);
+      msg.textContent = '라벨 내용은 채웠어요. 웹 검색은 실패했어요 (' + err.message + ').' + (est ? ' 국내 시세는 AI 추정이에요.' : '') + ' 확인하고 저장하세요.';
+    }
+  } finally { scanning = false; }
+}
+$('#scan').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) scanFile(file); };
+$('#quick').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; openBottleForm(); scanFile(file); };
+async function webFillForm() {
+  const f = $('#bf'), name = f.name.value.trim(), msg = $('#scanmsg');
+  if (!name) return alert('위스키 이름을 먼저 넣어 주세요');
+  if (!gKey()) { msg.textContent = '웹에서 채우려면 설정 탭에서 Gemini API 키를 넣어 주세요.'; return; }
+  msg.textContent = '웹에서 정보·최저가 찾는 중… (10~30초)';
+  try { applyWeb(await webLookup(name, cat(name)?.en)); msg.textContent = '✓ 빈칸을 웹 검색으로 채웠어요. 노란 칸만 확인하고 저장하세요.'; }
+  catch (err) { msg.textContent = '웹 검색 실패: ' + err.message; }
+}
 
 // ── 내 취향 분석: 점수를 매긴 시음 기록을 피트 강도·캐스크·분류별로 묶음 ──
 function peatGroup(b) {
@@ -912,17 +1098,70 @@ function renderStorage() {
 }
 
 // ── 위스키 정보 ──
-function addFromCatalog(i) { openBottleForm(); fillFromCatalog(CATALOG[i]); }
-function renderCatalog() {
-  const q = $('#q').value.trim();
-  const hits = CATALOG.map((c, i) => [c, i]).filter(([c]) => !q || [c.name, c.type, c.region, c.desc, ...c.tags].join(' ').includes(q));
-  $('#catalog').innerHTML = `<p class="mut">${hits.length} / ${CATALOG.length}종</p>` + hits.map(([c, i]) => `<div class="card">
-    <div class="top"><b>${esc(c.name)}</b><button class="sub" onclick="addFromCatalog(${i})">내 바틀에 추가</button></div>
-    <div class="mut">${esc(c.type)} · ${esc(c.region)} · ${c.age ? c.age + '년' : 'NAS'} · ${c.abv}%</div>
-    <div>${c.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>
-    <div>${esc(c.desc)}</div></div>`).join('');
+// ── 위스키 정보 ──
+// prices.json: 데일리샷 공개 페이지에서 확인한 최저가 (없으면 빈 채로 둠)
+let PRICES = {}, PRICE_UPDATED = '';
+(window.fetch ? fetch('prices.json', {cache: 'no-cache'}) : Promise.reject()).then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.items) { PRICES = j.items; PRICE_UPDATED = j.updated || ''; renderCatalog(); } }).catch(() => {});
+// 같은 위스키에 가격이 두 군데 있으면 더 최근에 확인한 것
+function bestPrice(name) {
+  const a = PRICES[name], b = webCache[name]?.price;
+  if (a && b) return (b.checked || '') >= (a.checked || '') ? b : a;
+  return a || b || null;
 }
-$('#q').oninput = renderCatalog;
+const priceLine = pr => pr
+  ? `<div>💰 최저가 <span class="price">${won(pr.krw)}</span> <span class="mut">${esc([pr.ml && pr.ml + 'ml', pr.seller, pr.date && pr.date + ' 가격', '확인 ' + pr.checked].filter(Boolean).join(' · '))}</span>${srcLinks(pr.sources)}</div>`
+  : '<div class="mut">💰 최저가 정보 없음</div>';
+const searchLink = name => `https://www.google.com/search?q=${encodeURIComponent('site:dailyshot.co ' + name)}`;
+$('#qt').innerHTML += opts([...new Set(CATALOG.map(c => c.type))]);
+$('#qr').innerHTML += opts([...new Set(CATALOG.map(c => c.region))]);
+$('#qf').innerHTML += opts(TAGS);
+let lastSugg = {name: '', html: ''};
+function catInfo(c) { // 카탈로그 값이 우선, 없는 항목만 웹 검색 결과로
+  const w = webCache[c.name]?.info || {};
+  const pick = k => c[k] != null && c[k] !== '' ? c[k] : w[k];
+  return {distillery: pick('distillery'), cask: pick('cask'), ppm: pick('ppm'), cs: c.cs ?? w.cs, nose: pick('nose'), palate: pick('palate'), finish: pick('finish'), en: c.en || w.name_en};
+}
+function addFromCatalog(i) { openBottleForm(); fillFromCatalog(CATALOG[i]); }
+function catalogCard(c, i) {
+  const x = catInfo(c), wc = webCache[c.name];
+  const specs = [x.distillery, c.type, c.region, c.age ? c.age + '년' : 'NAS', c.abv + '%' + (x.cs ? ' CS' : ''), x.cask, x.ppm != null ? (x.ppm ? x.ppm + 'ppm' : '논피트') : ''].filter(Boolean);
+  return `<div class="card" id="cat-${i}">
+    <div class="top"><b>${esc(c.name)}${x.en ? ` <span class="mut">${esc(x.en)}</span>` : ''}</b><button class="sub" onclick="addFromCatalog(${i})">내 바틀에 추가</button></div>
+    <div class="mut">${specs.map(esc).join(' · ')}</div>
+    <div>${c.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+    <div>${esc(c.desc)}</div>${noteLines(x)}
+    ${priceLine(bestPrice(c.name))}
+    ${wc ? `<div class="mut">🔎 ${esc(wc.date)} 웹 검색${wc.grounded ? '' : ' (출처 없음, 참고만)'}</div>${srcLinks(wc.sources)}` : c.src ? `<div class="src mut">정보 출처: ${[].concat(c.src).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</div>` : ''}
+    ${lastSugg.name === c.name ? suggFrame(lastSugg.html) : ''}
+    <div class="row"><button class="sub" onclick="catalogWeb(${i}, this)">🔎 웹에서 찾기 (맛 노트·지금 최저가)</button><a class="sub" style="text-align:center;padding:4px 10px;color:var(--mut)" href="${searchLink(c.name)}" target="_blank" rel="noopener noreferrer">가격 직접 검색</a></div>
+    <span class="mut" id="catmsg-${i}"></span></div>`;
+}
+async function catalogWeb(i, btn) {
+  const c = CATALOG[i], m = $('#catmsg-' + i);
+  if (!gKey()) { m.textContent = '설정 탭에서 Gemini API 키를 넣으면 쓸 수 있어요.'; return; }
+  btn.disabled = true; m.textContent = '웹에서 찾는 중… (10~30초)';
+  try {
+    const w = await webLookup(c.name, c.en);
+    lastSugg = {name: c.name, html: w.sugg};
+    $('#cat-' + i).outerHTML = catalogCard(c, i);
+    $('#catmsg-' + i).textContent = w.price ? '✓ 찾았어요' : '✓ 정보를 찾았어요. 국내 최저가는 찾지 못해 비워 뒀어요.';
+  } catch (err) { m.textContent = '실패: ' + err.message; btn.disabled = false; }
+}
+function renderCatalog() {
+  const q = $('#q').value.trim().toLowerCase(), t = $('#qt').value, r = $('#qr').value, fl = $('#qf').value, srt = $('#qs').value, onlyP = $('#qp').checked;
+  let hits = CATALOG.map((c, i) => [c, i]).filter(([c]) => {
+    const x = catInfo(c);
+    if (t && c.type !== t || r && c.region !== r || fl && !c.tags.includes(fl) || onlyP && !bestPrice(c.name)) return false;
+    return !q || [c.name, c.type, c.region, c.desc, ...c.tags, x.distillery, x.cask, x.en, x.nose, x.palate, x.finish].join(' ').toLowerCase().includes(q);
+  });
+  const key = {abv: ([c]) => -c.abv, age: ([c]) => -c.age, ppm: ([c]) => -(catInfo(c).ppm ?? -1), price: ([c]) => bestPrice(c.name)?.krw ?? Infinity}[srt];
+  if (key) hits.sort((a, b) => key(a) - key(b));
+  const priced = CATALOG.filter(c => bestPrice(c.name)).length;
+  $('#pricenote').textContent = `최저가가 있는 위스키 ${priced} / ${CATALOG.length}종` + (PRICE_UPDATED ? ` · 자동 갱신 ${PRICE_UPDATED}` : '');
+  $('#catalog').innerHTML = `<p class="mut">${hits.length} / ${CATALOG.length}종</p>` + hits.map(([c, i]) => catalogCard(c, i)).join('');
+}
+['#q', '#qt', '#qr', '#qf', '#qs', '#qp'].forEach(s => { $(s).addEventListener('input', renderCatalog); $(s).addEventListener('change', renderCatalog); });
 
 // ── 설정·백업 ──
 $('#gkey').value = localStorage.getItem(KEY + '-gkey') || '';
@@ -941,7 +1180,7 @@ function exportCSV(kind) {
   const rows = kind === 'bottles'
     ? db.bottles.map(b => ({이름: b.name, 증류소: b.distillery, 분류: b.type, 지역: b.region, 숙성: b.age, 도수: b.abv, CS: b.cs ? 'Y' : '',
         캐스크: b.cask, PPM: b.ppm, 맛태그: b.tags.join('/'), 구입일: b.buyDate, 구입처: b.shop, 구매가: b.price, 국내시세: b.marketPrice,
-        시세추정: b.marketEst ? 'AI 추정' : '', 절약액: valueOf(b).save ?? '', 용량ml: b.volume, 잔당원가: valueOf(b).perGlass ? Math.round(valueOf(b).perGlass) : '',
+        시세추정: b.marketEst ? 'AI 추정' : b.marketSrc ? '웹 검색 ' + [b.marketSrc.seller, b.marketSrc.date].filter(Boolean).join(' ') : '', 절약액: valueOf(b).save ?? '', 용량ml: b.volume, 잔당원가: valueOf(b).perGlass ? Math.round(valueOf(b).perGlass) : '',
         개봉일: b.openDate, 잔량: b.level, 남은잔: valueOf(b).left, 보관위치: b.location, 메모: b.note}))
     : kind === 'wish' ? db.wish.map(w => ({이름: w.name, 목표가원: w.target, 본가격: w.seen, 통화: w.cur, 원화환산: w.seen > 0 ? Math.round(toKRW(w.seen, w.cur)) : '',
         목표가대비: w.seen > 0 && w.target > 0 ? Math.round(w.target - toKRW(w.seen, w.cur)) : '', 어디서: w.where, 본날짜: w.seenDate, 용량ml: w.ml, 메모: w.note}))
@@ -1010,7 +1249,31 @@ renderCatalog();
 render();
 importVault(false);
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+// ── 앱으로 설치 (PWA) ──
+let installEvt = null;
+const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderInstall() {
+  const later = localStorage.getItem(KEY + '-install-later');
+  $('#installstate').textContent = standalone() ? '✓ 지금 앱으로 실행 중이에요.'
+    : installEvt ? '아래 버튼을 누르면 바로 설치돼요.' : isIOS ? '아이폰은 사파리에서 아래 방법으로 설치해요.' : '브라우저 메뉴에서 설치할 수 있어요 (아래 방법).';
+  $('#installbtn').classList.toggle('hide', !installEvt || standalone());
+  $('#installbar').classList.toggle('hide', !installEvt || standalone() || (later && days(later, today()) < 14));
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+async function installApp() {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; renderInstall();
+}
+function hideInstallBar() { localStorage.setItem(KEY + '-install-later', today()); renderInstall(); }
+renderInstall();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+// 기록이 브라우저 정리로 지워지지 않게 영구 저장을 요청 (브라우저가 허락할 때만)
+navigator.storage?.persist?.().catch(() => {});
+
 </script>
 </body>
 </html>

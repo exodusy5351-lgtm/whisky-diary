@@ -1,0 +1,734 @@
+{
+ "updated": "2026-12-12",
+ "note": "데일리샷 공개 페이지에 보인 혜택가(면세점 가격 제외). 가격은 매장·시점마다 바뀌니 구매 전 확인하세요.",
+ "items": {
+  "조니워커 블랙 라벨": {
+   "krw": 44000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "조니워커 레드 라벨": {
+   "krw": 26500,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "조니워커 더블 블랙": {
+   "krw": 62900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "조니워커 그린 라벨 15": {
+   "krw": 84900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "조니워커 골드 라벨 리저브": {
+   "krw": 69900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "조니워커 블루 라벨": {
+   "krw": 259000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-05",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%A1%B0%EB%8B%88%EC%9B%8C%EC%BB%A4"
+    }
+   ]
+  },
+  "와일드 터키 101": {
+   "krw": 34000,
+   "ml": 1000,
+   "seller": "데일리샷",
+   "date": "2026-11-19",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 블로그(5만원 이하 가성비 위스키)",
+     "uri": "https://dailyshot.co/blog/value-whisky-top5-under-50000-7d06706f"
+    }
+   ]
+  },
+  "에반 윌리엄스 블랙": {
+   "krw": 24000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-11-19",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 블로그(5만원 이하 가성비 위스키)",
+     "uri": "https://dailyshot.co/blog/value-whisky-top5-under-50000-7d06706f"
+    }
+   ]
+  },
+  "제임슨": {
+   "krw": 26000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-11-19",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 블로그(5만원 이하 가성비 위스키)",
+     "uri": "https://dailyshot.co/blog/value-whisky-top5-under-50000-7d06706f"
+    }
+   ]
+  },
+  "버팔로 트레이스": {
+   "krw": 30000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-11-19",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 블로그(5만원 이하 가성비 위스키)",
+     "uri": "https://dailyshot.co/blog/value-whisky-top5-under-50000-7d06706f"
+    }
+   ]
+  },
+  "몽키 숄더": {
+   "krw": 45600,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-11-19",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 블로그(5만원 이하 가성비 위스키)",
+     "uri": "https://dailyshot.co/blog/value-whisky-top5-under-50000-7d06706f"
+    }
+   ]
+  },
+  "맥캘란 12 더블 캐스크": {
+   "krw": 98900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%A7%A5%EC%BA%98%EB%9E%80"
+    }
+   ]
+  },
+  "맥캘란 12 셰리 오크": {
+   "krw": 124900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%A7%A5%EC%BA%98%EB%9E%80"
+    }
+   ]
+  },
+  "맥캘란 15 더블 캐스크": {
+   "krw": 215000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%A7%A5%EC%BA%98%EB%9E%80"
+    }
+   ]
+  },
+  "맥캘란 18 셰리 오크": {
+   "krw": 455000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%A7%A5%EC%BA%98%EB%9E%80"
+    }
+   ]
+  },
+  "맥캘란 18 더블 캐스크": {
+   "krw": 414000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%A7%A5%EC%BA%98%EB%9E%80"
+    }
+   ]
+  },
+  "글렌피딕 12": {
+   "krw": 65000,
+   "ml": 700,
+   "seller": "데일리샷 (구 패키지)",
+   "date": "2026-12-02",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%ED%94%BC%EB%94%95"
+    }
+   ]
+  },
+  "글렌피딕 15 솔레라": {
+   "krw": 99000,
+   "ml": 700,
+   "seller": "데일리샷 (구 패키지)",
+   "date": "2026-12-02",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%ED%94%BC%EB%94%95"
+    }
+   ]
+  },
+  "글렌피딕 18": {
+   "krw": 165000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-02",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%ED%94%BC%EB%94%95"
+    }
+   ]
+  },
+  "글렌피딕 21 그랑 레제르바": {
+   "krw": 319000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-02",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%ED%94%BC%EB%94%95"
+    }
+   ]
+  },
+  "발베니 12 더블우드": {
+   "krw": 97000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%B0%9C%EB%B2%A0%EB%8B%88"
+    }
+   ]
+  },
+  "발베니 14 캐리비안 캐스크": {
+   "krw": 131000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%B0%9C%EB%B2%A0%EB%8B%88"
+    }
+   ]
+  },
+  "발베니 16 프렌치 오크": {
+   "krw": 295000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%B0%9C%EB%B2%A0%EB%8B%88"
+    }
+   ]
+  },
+  "발베니 21 포트우드": {
+   "krw": 490000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%B0%9C%EB%B2%A0%EB%8B%88"
+    }
+   ]
+  },
+  "라프로익 10": {
+   "krw": 72900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%9D%BC%ED%94%84%EB%A1%9C%EC%9D%B5"
+    }
+   ]
+  },
+  "라프로익 쿼터 캐스크": {
+   "krw": 96000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%9D%BC%ED%94%84%EB%A1%9C%EC%9D%B5"
+    }
+   ]
+  },
+  "라프로익 로어": {
+   "krw": 195000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EB%9D%BC%ED%94%84%EB%A1%9C%EC%9D%B5"
+    }
+   ]
+  },
+  "글렌알라키 12": {
+   "krw": 102000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-11-24",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%EC%95%8C%EB%9D%BC%ED%82%A4"
+    }
+   ]
+  },
+  "글렌알라키 15": {
+   "krw": 163000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-11-24",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%EC%95%8C%EB%9D%BC%ED%82%A4"
+    }
+   ]
+  },
+  "글렌알라키 10 캐스크 스트렝스": {
+   "krw": 159000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-11-24",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EA%B8%80%EB%A0%8C%EC%95%8C%EB%9D%BC%ED%82%A4"
+    }
+   ]
+  },
+  "야마자키 12": {
+   "krw": 386000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%BC%EB%A7%88%EC%9E%90%ED%82%A4"
+    }
+   ]
+  },
+  "야마자키 디스틸러스 리저브": {
+   "krw": 235000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%BC%EB%A7%88%EC%9E%90%ED%82%A4"
+    }
+   ]
+  },
+  "야마자키 18": {
+   "krw": 1246000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-10",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%BC%EB%A7%88%EC%9E%90%ED%82%A4"
+    }
+   ]
+  },
+  "아드벡 10": {
+   "krw": 90000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-03",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%84%EB%93%9C%EB%B2%A1"
+    }
+   ]
+  },
+  "아드벡 우거다일": {
+   "krw": 139000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-03",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%84%EB%93%9C%EB%B2%A1"
+    }
+   ]
+  },
+  "아드벡 코리브레칸": {
+   "krw": 159000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-03",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%84%EB%93%9C%EB%B2%A1"
+    }
+   ]
+  },
+  "아드벡 안오어": {
+   "krw": 121300,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-03",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%84%EB%93%9C%EB%B2%A1"
+    }
+   ]
+  },
+  "아드벡 위 비스티 5": {
+   "krw": 60000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-03",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%95%84%EB%93%9C%EB%B2%A1"
+    }
+   ]
+  },
+  "옥토모어 13.1": {
+   "krw": 446000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/10395"
+    }
+   ]
+  },
+  "옥토모어 14.1": {
+   "krw": 442000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/16409"
+    }
+   ]
+  },
+  "옥토모어 14.2": {
+   "krw": 476000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/17631"
+    }
+   ]
+  },
+  "옥토모어 15.2": {
+   "krw": 416000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/24471"
+    }
+   ]
+  },
+  "옥토모어 15.1": {
+   "krw": 426000,
+   "ml": 700,
+   "seller": "데일리샷 (코르크 진주점)",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 13.2": {
+   "krw": 465000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 13.3": {
+   "krw": 592000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 14.3": {
+   "krw": 536000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 15.3": {
+   "krw": 481000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 16.1": {
+   "krw": 436000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 16.2": {
+   "krw": 411900,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "옥토모어 16.3": {
+   "krw": 525000,
+   "ml": 700,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 검색",
+     "uri": "https://dailyshot.co/m/search/result?q=%EC%98%A5%ED%86%A0"
+    }
+   ]
+  },
+  "1792 스몰 배치": {
+   "krw": 60000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/items/1083"
+    }
+   ]
+  },
+  "1792 싱글 배럴": {
+   "krw": 195000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/5583"
+    }
+   ]
+  },
+  "1792 12년": {
+   "krw": 186000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/4161"
+    }
+   ]
+  },
+  "1792 풀 프루프": {
+   "krw": 99000,
+   "ml": 750,
+   "seller": "데일리샷 (와인앤모어 마포공덕점)",
+   "date": "2026-11-15",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://web.dailyshot.co/m/items/328137"
+    }
+   ]
+  },
+  "블랑톤 오리지널": {
+   "krw": 185000,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/4363"
+    }
+   ]
+  },
+  "이글 레어 10": {
+   "krw": 83900,
+   "ml": 750,
+   "seller": "데일리샷",
+   "date": "2026-12-12",
+   "checked": "2026-12-12",
+   "sources": [
+    {
+     "title": "데일리샷 상품 페이지",
+     "uri": "https://dailyshot.co/m/item/3482"
+    }
+   ]
+  }
+ }
+}
