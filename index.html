@@ -38,6 +38,7 @@ button.sub{background:transparent;color:var(--mut);border:1px solid var(--line);
 .mut{color:var(--mut);font-size:.88em}
 .chip{display:inline-block;background:var(--line);border-radius:10px;padding:1px 8px;margin:2px;font-size:.8em}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.photo{display:block;max-width:100%;max-height:260px;border-radius:12px;margin:8px auto;object-fit:contain}
 .warn{background:#3a1f12;border:1px solid var(--warn);color:#ffcfae}
 .lv{display:inline-flex;gap:2px;vertical-align:middle}.lv i{width:8px;height:14px;border-radius:2px;background:var(--line)}.lv i.f{background:var(--acc)}
 dialog{background:var(--card);color:var(--fg);border:0;border-radius:16px;padding:16px;width:min(680px,calc(100% - 16px));max-height:92vh}
@@ -119,7 +120,13 @@ svg text{fill:var(--mut);font-size:10px}
       <h2>💾 백업</h2>
       <p class="mut">데이터는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 백업하세요.</p>
       <div class="row"><button id="exp">JSON 백업</button><button class="sub" onclick="exportCSV('bottles')">바틀 CSV</button><button class="sub" onclick="exportCSV('logs')">시음 CSV</button></div>
-      <label style="margin-top:8px">JSON 복원<input type="file" id="imp" accept=".json,application/json"></label>
+      <label style="margin-top:8px">JSON 합치기 <span class="mut">(지금 기록은 그대로 두고, 겹치지 않는 바틀·시음 기록만 더해요. 다이어리·Whiskey Vault 백업 파일 모두 가능)</span><input type="file" id="merge" accept=".json,application/json"></label>
+      <label style="margin-top:8px">JSON 복원 <span class="mut">(지금 기록을 지우고 파일 내용으로 바꿔요)</span><input type="file" id="imp" accept=".json,application/json"></label>
+    </div>
+    <div class="card">
+      <h2>🥃 Whiskey Vault 기록</h2>
+      <p class="mut" id="vaultmsg"></p>
+      <button class="sub" onclick="importVault(true)">Vault 기록 다시 가져오기</button>
     </div>
   </section>
 </main>
@@ -223,6 +230,93 @@ for (const b of db.bottles) {
   delete b.ml; delete b.left;
 }
 for (const l of db.logs) if (l.score == null && l.rating) l.score = l.rating * 20;
+
+// ── 다른 위스키 앱 기록 합치기 ──
+// Whiskey Vault(같은 주소 github.io)의 기록은 localStorage 'WHISKEY_VAULT_DATA_V2'에 바틀 배열로 저장돼 있음.
+// Vault 원본은 읽기만 하고 절대 바꾸지 않음.
+const VAULT_KEY = 'WHISKEY_VAULT_DATA_V2', VAULT_DONE = KEY + '-vault-imported';
+const VAULT_TYPE = {'Single Malt': '싱글몰트', 'Bourbon': '버번', 'Rye': '라이', 'Blended': '블렌디드'};
+// Vault가 처음 열릴 때 넣어 두던 샘플 3병(직접 등록한 것이 아님): 기본 id와 이름이 모두 같을 때만 샘플로 봄
+const VAULT_SAMPLES = {b1: '브룩라디 블랙 아트 11.1 (Bruichladdich Black Art 11.1)', b2: '조셉 매그너스 시가 블렌드 (Joseph Magnus Cigar Blend)', b3: '옥토모어 14.2 (Octomore 14.2)'};
+const normName = s => String(s ?? '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[\s\-_.·']/g, '');
+// "글렌피딕 12 (Glenfiddich 12)"처럼 괄호 안팎 이름을 모두 비교 키로 씀
+const nameKeys = s => [normName(s), ...[...String(s ?? '').matchAll(/\((.*?)\)/g)].map(m => normName(m[1]))].filter(Boolean);
+const snapLevel = v => { v = +v; if (!(v >= 0)) return 100; if (v === 0) return 0; return Math.max(25, Math.round(v / 25) * 25); };
+function fromVault(arr) {
+  const bottles = [], logs = [];
+  for (const v of arr) {
+    if (!v || !v.name) continue;
+    const id = 'vault-' + v.id, age = String(v.age ?? '').match(/\d+/);
+    bottles.push({id, name: v.name, distillery: v.distillery || '', type: VAULT_TYPE[v.category] || v.category || '기타', region: v.region || '',
+      age: age ? +age[0] : (v.age ? 0 : null), abv: v.abv ?? null, cs: false, cask: v.cask || '', ppm: v.ppm || null, tags: [],
+      buyDate: v.purchaseDate || '', shop: '', price: v.price || null, openDate: v.openDate || '', level: snapLevel(v.level ?? 100),
+      location: '', note: '', desc: '', photo: /^data:image\//.test(v.image || '') ? v.image : '', from: 'Whiskey Vault'});
+    (v.logs || []).forEach((l, i) => {
+      const t = x => x && x !== '-' ? x : '';
+      const r = Array.isArray(l.radar) && l.radar.length === 5 ? l.radar : null;
+      logs.push({id: id + '-' + i, date: l.date || v.openDate || today(), bottleId: id, name: v.name, method: '', glasses: 0, occasion: '',
+        nose: t(l.nose), palate: t(l.palate), finish: t(l.finish), pairing: '', score: null, memo: 'Whiskey Vault에서 가져온 기록',
+        flavor: r ? Object.fromEntries(AXES.map(([k], j) => [k, +r[j] || 0])) : null});
+    });
+  }
+  return {bottles, logs};
+}
+const isVaultSample = v => v && VAULT_SAMPLES[v.id] === v.name;
+// 다이어리 백업({bottles, logs}) 또는 Vault 백업(바틀 배열)을 받아 겹치지 않는 것만 더함
+function mergeData(data, {skipSamples = false} = {}) {
+  let src;
+  if (Array.isArray(data)) src = fromVault(skipSamples ? data.filter(v => !isVaultSample(v)) : data);
+  else if (data && Array.isArray(data.bottles) && Array.isArray(data.logs)) src = data;
+  else throw new Error('format');
+  const ids = new Set(db.bottles.map(b => b.id)), names = new Map(db.bottles.flatMap(b => nameKeys(b.name).map(k => [k, b.id])));
+  const idMap = {}, out = {bottles: 0, logs: 0, skipped: 0};
+  for (const b of src.bottles) {
+    const same = ids.has(b.id) ? b.id : nameKeys(b.name).map(k => names.get(k)).find(Boolean);
+    if (same) { idMap[b.id] = same; out.skipped++;
+      const cur = bottle(same); if (cur && !cur.photo && b.photo) cur.photo = b.photo; // 사진만 없으면 채움
+      continue; }
+    const nb = {tags: [], ...b}; db.bottles.push(nb); ids.add(nb.id); nameKeys(nb.name).forEach(k => names.set(k, nb.id)); out.bottles++;
+  }
+  const logIds = new Set(db.logs.map(l => l.id));
+  const sig = l => [l.bottleId, l.date, l.nose, l.palate, l.finish].join('|');
+  const sigs = new Set(db.logs.map(sig));
+  for (const l of src.logs) {
+    const nl = {...l, bottleId: idMap[l.bottleId] || l.bottleId};
+    if (logIds.has(nl.id) || sigs.has(sig(nl))) { out.skipped++; continue; }
+    db.logs.push(nl); logIds.add(nl.id); sigs.add(sig(nl)); out.logs++;
+  }
+  return out;
+}
+// 저장 공간(브라우저 약 5MB)이 모자라면 가져온 사진을 빼고 저장
+function saveSafely() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch {
+    let n = 0; for (const b of db.bottles) if (b.from && b.photo) { b.photo = ''; n++; }
+    try { localStorage.setItem(KEY, JSON.stringify(db)); alert(`저장 공간이 부족해 가져온 사진 ${n}장은 빼고 저장했어요. 기록은 모두 들어왔어요.`); return true; }
+    catch { alert('저장 공간이 부족해 저장하지 못했어요. 지금 기록은 바뀌지 않았어요.'); location.reload(); return false; }
+  }
+}
+function importVault(manual) {
+  let raw; try { raw = JSON.parse(localStorage.getItem(VAULT_KEY)); } catch {}
+  const msg = $('#vaultmsg');
+  if (!Array.isArray(raw) || !raw.length) {
+    if (msg) msg.textContent = '이 브라우저에는 Whiskey Vault 기록이 없어요. 다른 기기에서 썼다면 그 기기에서 이 다이어리를 열어 보세요.';
+    if (manual) alert('이 브라우저에는 Whiskey Vault 기록이 없어요.');
+    return;
+  }
+  if (!manual && localStorage.getItem(VAULT_DONE)) {
+    if (msg) msg.textContent = `Whiskey Vault 기록(바틀 ${raw.length}개)을 ${localStorage.getItem(VAULT_DONE)}에 가져왔어요. Vault 원본은 그대로 남아 있어요.`;
+    return;
+  }
+  const samples = raw.filter(isVaultSample).length;
+  const r = mergeData(raw, {skipSamples: true});
+  if (r.bottles || r.logs) { if (!saveSafely()) return; }
+  localStorage.setItem(VAULT_DONE, today());
+  render();
+  if (msg) msg.textContent = `Whiskey Vault 기록(바틀 ${raw.length}개)을 ${today()}에 가져왔어요. Vault 원본은 그대로 남아 있어요.`;
+  if (r.bottles || r.logs || manual)
+    alert(`Whiskey Vault 기록을 합쳤어요.\n바틀 ${r.bottles}개, 시음 기록 ${r.logs}개 추가` + (r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뜀)` : '') + (samples ? `\nVault에 처음부터 들어 있던 샘플 ${samples}병은 제외했어요.` : ''));
+}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -344,6 +438,7 @@ function showBottle(id) {
   const care = needsCare(b);
   $('#dd').innerHTML = `
     <div class="top"><h2>${esc(b.name)}</h2><button class="sub" onclick="$('#dd').close()">닫기</button></div>
+    ${/^data:image\//.test(b.photo || '') ? `<img class="photo" src="${esc(b.photo)}" alt="">` : ''}
     <div class="mut">${spec(b)}</div>
     ${b.tags.length ? `<div>${b.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
     ${b.desc ? `<p>${esc(b.desc)}</p>` : ''}
@@ -528,6 +623,15 @@ $('#imp').onchange = async e => {
   e.target.value = '';
 };
 
+$('#merge').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    const r = mergeData(d);
+    if (saveSafely()) { render(); alert(`합쳤어요. 바틀 ${r.bottles}개, 시음 기록 ${r.logs}개 추가` + (r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뜀)` : '')); }
+  } catch { alert('올바른 백업 파일이 아니에요'); }
+  e.target.value = '';
+};
+
 // ── 화면 그리기 ──
 function render() {
   const care = db.bottles.filter(needsCare);
@@ -560,6 +664,7 @@ function render() {
 ['#bq', '#bt', '#bs'].forEach(s => $(s).addEventListener('input', render));
 renderCatalog();
 render();
+importVault(false);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 </script>
