@@ -47,6 +47,11 @@ dialog::backdrop{background:#000b}
 .flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 svg text{fill:var(--mut);font-size:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 44px}
+.ok{color:#8fd19e}.bad{color:#ff9a7a}
+.bar{height:8px;border-radius:4px;background:var(--acc);display:inline-block;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:.9em}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -56,6 +61,7 @@ svg text{fill:var(--mut);font-size:10px}
     <button data-tab="bottles" class="on">내 바틀</button>
     <button data-tab="logs">시음 기록</button>
     <button data-tab="rec">오늘의 한 잔</button>
+    <button data-tab="shop">쇼핑</button>
     <button data-tab="info">위스키 정보</button>
     <button data-tab="settings">설정</button>
   </nav>
@@ -82,6 +88,7 @@ svg text{fill:var(--mut);font-size:10px}
   <section id="logs">
     <button class="wide" onclick="openLogForm()">+ 시음 기록</button>
     <div id="stats" class="card"></div>
+    <div id="taste" class="card"></div>
     <div id="llist"></div>
   </section>
 
@@ -97,9 +104,47 @@ svg text{fill:var(--mut);font-size:10px}
         <label>안주<select name="pair"></select></label>
       </div>
       <label class="inline"><input type="checkbox" name="openedOnly" checked>개봉한 병 중에서만</label>
+      <label class="inline"><input type="checkbox" name="taste" checked>내 취향 반영 (시음 점수 기준)</label>
       <button>추천받기</button>
     </form>
     <div id="recs"></div>
+  </section>
+
+  <section id="shop">
+    <div class="card">
+      <h2>⭐ 위시리스트·목표가</h2>
+      <p class="mut">사고 싶은 위스키와 목표가를 적어 두고, 가게에서 본 가격을 넣으면 목표가보다 싼지 바로 보여 줘요. 엔·달러는 아래 환율로 원화로 바꿔 비교해요.</p>
+      <button class="wide" onclick="openWishForm()">+ 위시리스트 추가</button>
+      <div id="wlist"></div>
+    </div>
+    <div class="card">
+      <h2>🧳 면세 한도 계산기</h2>
+      <p class="mut" id="dutyrule"></p>
+      <form id="df" class="row" style="align-items:end">
+        <label>이름<input name="name" list="cat" required></label>
+        <label>용량 (ml)<input name="ml" type="number" min="1" value="700" required></label>
+        <label>가격<input name="price" type="number" min="0" step="any" required></label>
+        <label>통화<select name="cur"></select></label>
+        <button>담기</button>
+      </form>
+      <div id="dlist"></div>
+      <div id="dsum"></div>
+      <details style="margin-top:8px"><summary class="mut">기준·환율 바꾸기</summary>
+        <form id="dset" style="margin-top:8px">
+          <div class="row">
+            <label>1인당 용량 (L)<input name="liters" type="number" min="0" step="0.1"></label>
+            <label>1인당 금액 (미화 $)<input name="usd" type="number" min="0"></label>
+            <label>1인당 병 수 (0 = 제한 없음)<input name="bottles" type="number" min="0"></label>
+            <label>동반 성인 수 (본인 포함)<input name="adults" type="number" min="1"></label>
+          </div>
+          <div class="row">
+            <label>환율: 1달러 = 원<input name="USD" type="number" min="0" step="any"></label>
+            <label>환율: 1엔 = 원<input name="JPY" type="number" min="0" step="any"></label>
+          </div>
+          <div class="row"><button>저장</button><button type="button" class="sub" onclick="resetDuty()">기본값으로</button></div>
+        </form>
+      </details>
+    </div>
   </section>
 
   <section id="info">
@@ -122,6 +167,8 @@ svg text{fill:var(--mut);font-size:10px}
       <div class="row"><button id="exp">JSON 백업</button><button class="sub" onclick="exportCSV('bottles')">바틀 CSV</button><button class="sub" onclick="exportCSV('logs')">시음 CSV</button></div>
       <label style="margin-top:8px">JSON 합치기 <span class="mut">(지금 기록은 그대로 두고, 겹치지 않는 바틀·시음 기록만 더해요. 다이어리·Whiskey Vault 백업 파일 모두 가능)</span><input type="file" id="merge" accept=".json,application/json"></label>
       <label style="margin-top:8px">JSON 복원 <span class="mut">(지금 기록을 지우고 파일 내용으로 바꿔요)</span><input type="file" id="imp" accept=".json,application/json"></label>
+      <div class="row" style="margin-top:8px"><button class="sub" onclick="exportCSV('wish')">위시리스트 CSV</button></div>
+      <p class="mut" id="storage"></p>
     </div>
     <div class="card">
       <h2>🥃 Whiskey Vault 기록</h2>
@@ -133,10 +180,12 @@ svg text{fill:var(--mut);font-size:10px}
 
 <dialog id="bd"><form id="bf">
   <div class="top"><h2>바틀</h2><button type="button" class="sub" onclick="$('#bd').close()">닫기</button></div>
-  <input type="hidden" name="id"><input type="hidden" name="desc">
-  <button type="button" onclick="$('#scan').click()">📷 라벨 스캔으로 자동 입력 (AI)</button>
+  <input type="hidden" name="id"><input type="hidden" name="desc"><input type="hidden" name="photo"><input type="hidden" name="marketEst">
+  <div class="row"><button type="button" onclick="$('#scan').click()">📷 라벨 스캔으로 자동 입력 (AI)</button><button type="button" class="sub" onclick="$('#pick').click()">🖼 사진만 넣기</button></div>
   <input type="file" id="scan" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pick" accept="image/*" hidden>
   <span id="scanmsg" class="mut"></span>
+  <div id="fphoto" class="flex" style="display:none"><img class="thumb" alt=""><span class="mut">이 사진이 바틀 사진으로 저장돼요</span><button type="button" class="sub" onclick="setFormPhoto('')">사진 빼기</button></div>
   <fieldset><legend>기본 스펙</legend>
     <label>위스키명 (목록에서 고르면 자동 입력)<input name="name" list="cat" required></label>
     <div class="row">
@@ -159,7 +208,11 @@ svg text{fill:var(--mut);font-size:10px}
     <div class="row">
       <label>구입일<input name="buyDate" type="date"></label>
       <label>구입처<input name="shop" list="shops"></label>
-      <label>가격 (원)<input name="price" type="number" min="0"></label>
+      <label>구매가 (원)<input name="price" type="number" min="0"></label>
+    </div>
+    <div class="row">
+      <label>국내 시세 (원) <span id="mest" class="mut"></span><input name="marketPrice" type="number" min="0" placeholder="국내 매장에서 사면 얼마?"></label>
+      <label>용량 (ml)<input name="volume" type="number" min="1" placeholder="700"></label>
     </div>
     <div class="row">
       <label>개봉일 (미개봉이면 비움)<input name="openDate" type="date"></label>
@@ -200,6 +253,24 @@ svg text{fill:var(--mut);font-size:10px}
   <button>저장</button>
 </form></dialog>
 
+<dialog id="wd"><form id="wf">
+  <div class="top"><h2>위시리스트</h2><button type="button" class="sub" onclick="$('#wd').close()">닫기</button></div>
+  <input type="hidden" name="id">
+  <label>위스키명<input name="name" list="cat" required></label>
+  <div class="row">
+    <label>목표가 (원)<input name="target" type="number" min="0"></label>
+    <label>용량 (ml)<input name="ml" type="number" min="1" placeholder="700"></label>
+  </div>
+  <div class="row">
+    <label>본 가격<input name="seen" type="number" min="0" step="any"></label>
+    <label>통화<select name="cur"></select></label>
+    <label>본 날짜<input name="seenDate" type="date"></label>
+  </div>
+  <label>어디서 봤나요<input name="where" placeholder="신라면세점, 빅카메라 신주쿠…"></label>
+  <label>메모<textarea name="note" rows="2"></textarea></label>
+  <button>저장</button>
+</form></dialog>
+
 <dialog id="dd"></dialog>
 
 <script src="catalog.js"></script>
@@ -230,6 +301,22 @@ for (const b of db.bottles) {
   delete b.ml; delete b.left;
 }
 for (const l of db.logs) if (l.score == null && l.rating) l.score = l.rating * 20;
+
+// ── 2026-12 추가: 위시리스트(wish), 면세 계산기(duty: 기준·담은 병), 환율(fx) ──
+// 바틀에는 marketPrice(국내 시세, 원)·marketEst(AI 추정 여부)·volume(ml)·photo가 더해짐. 없으면 비어 있는 것으로 봄.
+// 면세 기본값(1인당): 관세청 여행자 휴대품 안내의 주류 기준 "2L 이하, 미화 400달러 이하". 병 수 제한은 2025년에 없어짐.
+const DUTY_DEFAULT = {liters: 2, usd: 400, bottles: 0, adults: 1};
+// 환율 기본값: 2026-12-01 서울 외환시장 마감 무렵(1달러 1,326원, 100엔 829원). 앱에서 바꿔 씀.
+const FX_DEFAULT = {USD: 1330, JPY: 8.3};
+const CURS = {KRW: '원', JPY: '엔', USD: '달러'};
+function migrateExtra(d) {
+  if (!Array.isArray(d.wish)) d.wish = [];
+  const duty = d.duty && typeof d.duty === 'object' ? d.duty : {};
+  d.duty = {...DUTY_DEFAULT, ...duty, items: Array.isArray(duty.items) ? duty.items : []};
+  d.fx = {...FX_DEFAULT, ...(d.fx && typeof d.fx === 'object' ? d.fx : {})};
+  return d;
+}
+migrateExtra(db);
 
 // ── 다른 위스키 앱 기록 합치기 ──
 // Whiskey Vault(같은 주소 github.io)의 기록은 localStorage 'WHISKEY_VAULT_DATA_V2'에 바틀 배열로 저장돼 있음.
@@ -269,7 +356,7 @@ function mergeData(data, {skipSamples = false} = {}) {
   else if (data && Array.isArray(data.bottles) && Array.isArray(data.logs)) src = data;
   else throw new Error('format');
   const ids = new Set(db.bottles.map(b => b.id)), names = new Map(db.bottles.flatMap(b => nameKeys(b.name).map(k => [k, b.id])));
-  const idMap = {}, out = {bottles: 0, logs: 0, skipped: 0};
+  const idMap = {}, out = {bottles: 0, logs: 0, wish: 0, skipped: 0};
   for (const b of src.bottles) {
     const same = ids.has(b.id) ? b.id : nameKeys(b.name).map(k => names.get(k)).find(Boolean);
     if (same) { idMap[b.id] = same; out.skipped++;
@@ -284,6 +371,13 @@ function mergeData(data, {skipSamples = false} = {}) {
     const nl = {...l, bottleId: idMap[l.bottleId] || l.bottleId};
     if (logIds.has(nl.id) || sigs.has(sig(nl))) { out.skipped++; continue; }
     db.logs.push(nl); logIds.add(nl.id); sigs.add(sig(nl)); out.logs++;
+  }
+  if (!Array.isArray(data) && Array.isArray(data.wish)) {
+    const wid = new Set(db.wish.map(w => w.id)), wn = new Set(db.wish.flatMap(w => nameKeys(w.name)));
+    for (const w of data.wish) {
+      if (!w || !w.name || wid.has(w.id) || nameKeys(w.name).some(k => wn.has(k))) { out.skipped++; continue; }
+      const nw = {...w, id: w.id || uid()}; db.wish.push(nw); wid.add(nw.id); nameKeys(nw.name).forEach(k => wn.add(k)); out.wish++;
+    }
   }
   return out;
 }
@@ -310,7 +404,7 @@ function importVault(manual) {
   }
   const samples = raw.filter(isVaultSample).length;
   const r = mergeData(raw, {skipSamples: true});
-  if (r.bottles || r.logs) { if (!saveSafely()) return; }
+  if (r.bottles || r.logs || r.wish) { if (!saveSafely()) return; }
   localStorage.setItem(VAULT_DONE, today());
   render();
   if (msg) msg.textContent = `Whiskey Vault 기록(바틀 ${raw.length}개)을 ${today()}에 가져왔어요. Vault 원본은 그대로 남아 있어요.`;
@@ -323,7 +417,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
-const save = () => { localStorage.setItem(KEY, JSON.stringify(db)); render(); };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch { return false; } };
+// 저장 실패(저장 공간 부족) 시 화면과 저장 내용이 어긋나지 않게 다시 불러옴
+const save = () => { if (persist()) return render(); alert('저장 공간이 부족해 저장하지 못했어요. 설정 탭에서 JSON 백업을 받은 뒤 바틀 사진을 몇 장 빼 주세요.'); location.reload(); };
 const bottle = id => db.bottles.find(b => b.id === id);
 const upsert = (arr, o) => { const i = arr.findIndex(x => x.id === o.id); i >= 0 ? arr[i] = o : arr.push(o); };
 const opts = arr => arr.map(v => `<option>${esc(v)}</option>`).join('');
@@ -391,20 +487,43 @@ function fillFromCatalog(c) {
 }
 $('#bf').name.addEventListener('change', e => { const c = cat(e.target.value); if (c) fillFromCatalog(c); });
 
+let wishToRemove = null; // 위시리스트에서 "샀어요"로 연 바틀 폼이 저장되면 그 항목을 뺌
 function openBottleForm(id) {
-  const f = $('#bf'); f.reset(); f.id.value = ''; f.desc.value = ''; $('#scanmsg').textContent = '';
-  if (id) fill(f, bottle(id));
+  const f = $('#bf'); f.reset(); f.id.value = ''; f.desc.value = ''; f.photo.value = ''; f.marketEst.value = ''; $('#scanmsg').textContent = '';
+  wishToRemove = null;
+  if (id) { fill(f, bottle(id)); f.marketEst.value = bottle(id).marketEst ? '1' : ''; }
+  setFormPhoto(f.photo.value); showEst();
   $('#dd').close(); $('#bd').showModal();
+}
+const showEst = () => $('#mest').textContent = $('#bf').marketEst.value === '1' && $('#bf').marketPrice.value ? '(AI 추정)' : '';
+$('#bf').marketPrice.addEventListener('input', () => { $('#bf').marketEst.value = ''; showEst(); });
+function setFormPhoto(url) {
+  $('#bf').photo.value = url || '';
+  $('#fphoto').style.display = url ? '' : 'none';
+  $('#fphoto img').src = url || '';
 }
 $('#bf').onsubmit = e => {
   e.preventDefault();
   const f = e.target, fd = new FormData(f), d = Object.fromEntries(fd);
   delete d.tag;
   const num = k => d[k] === '' ? null : +d[k];
-  const b = {...bottle(d.id), ...d, id: d.id || uid(), age: num('age'), abv: num('abv'), ppm: num('ppm'), price: num('price'),
+  const prev = bottle(d.id);
+  const b = {...prev, ...d, id: d.id || uid(), age: num('age'), abv: num('abv'), ppm: num('ppm'), price: num('price'),
+    marketPrice: num('marketPrice'), volume: num('volume'), marketEst: d.marketEst === '1' && d.marketPrice !== '',
     level: +d.level, cs: f.cs.checked, tags: fd.getAll('tag')};
   upsert(db.bottles, b);
-  $('#bd').close(); save();
+  const wish = wishToRemove; if (wish) db.wish = db.wish.filter(w => w.id !== wish);
+  if (!persist()) {
+    // 저장 공간이 모자라면 새로 넣은 사진만 빼고 다시 시도
+    if (b.photo && b.photo !== prev?.photo) {
+      b.photo = prev?.photo || '';
+      if (persist()) { alert('저장 공간이 부족해 새 사진은 빼고 저장했어요. 나머지 내용은 저장됐어요.'); $('#bd').close(); return render(); }
+    }
+    alert('저장 공간이 부족해 저장하지 못했어요. 설정 탭에서 JSON 백업을 받은 뒤 다른 바틀 사진을 몇 장 빼 주세요.');
+    return location.reload();
+  }
+  wishToRemove = null;
+  $('#bd').close(); render();
 };
 function delBottle(id) {
   if (!confirm('이 바틀을 삭제할까요? (시음 기록은 남습니다)')) return;
@@ -416,6 +535,28 @@ const status = b => b.level === 0 ? '빈 병' : b.openDate ? `개봉 ${days(b.op
 const ageText = b => b.age === 0 ? 'NAS' : b.age ? b.age + '년' : '';
 const spec = b => [b.distillery, b.type, b.region, ageText(b), b.abv ? b.abv + '%' + (b.cs ? ' CS' : '') : '', b.cask, b.ppm ? b.ppm + 'ppm' : '']
   .filter(Boolean).map(esc).join(' · ');
+// ── 가성비: 구매가 vs 국내 시세, 30ml 한 잔당 원가, 남은 잔 수 ──
+const GLASS = 30;
+const won = n => '₩' + Math.round(n).toLocaleString();
+const vol = b => +b.volume > 0 ? +b.volume : 700;
+function valueOf(b) {
+  const v = vol(b), r = {volume: v, volGuess: !(+b.volume > 0), left: Math.floor(v * (b.level ?? 100) / 100 / GLASS)};
+  if (b.price > 0) r.perGlass = b.price / v * GLASS;
+  if (b.price > 0 && b.marketPrice > 0) { r.save = b.marketPrice - b.price; r.pct = r.save / b.marketPrice * 100; }
+  return r;
+}
+function valueCard(b) {
+  const r = valueOf(b);
+  const lines = [];
+  if (r.save != null) lines.push(`<div><b class="${r.save >= 0 ? 'ok' : 'bad'}">${r.save >= 0 ? won(r.save) + ' 아꼈어요' : won(-r.save) + ' 더 줬어요'}</b> <span class="mut">(국내 시세 대비 ${Math.abs(r.pct).toFixed(0)}% ${r.save >= 0 ? '저렴' : '비쌈'})</span></div>`,
+    `<div class="mut">구매가 ${won(b.price)} · 국내 시세 ${won(b.marketPrice)}${b.marketEst ? ' (AI 추정)' : ''}</div>`);
+  else if (b.price > 0) lines.push(`<div class="mut">구매가 ${won(b.price)} · 국내 시세를 넣으면 얼마나 아꼈는지 보여 줘요</div>`);
+  if (r.perGlass) lines.push(`<div>한 잔(${GLASS}ml) <b>${won(r.perGlass)}</b>${b.marketPrice > 0 ? ` <span class="mut">· 국내가로 치면 ${won(b.marketPrice / r.volume * GLASS)}</span>` : ''}</div>`);
+  lines.push(`<div class="mut">${r.volume}ml${r.volGuess ? '(기본값)' : ''} 기준 남은 양 약 ${r.left}잔${r.perGlass && r.left ? ` · 남은 술값 약 ${won(r.perGlass * r.left)}` : ''}</div>`);
+  return `<div class="card">💰 <b>가성비</b>${lines.join('')}</div>`;
+}
+const thumb = b => /^data:image\//.test(b.photo || '') ? `<img class="thumb" src="${esc(b.photo)}" alt="">` : '';
+
 const air = (b, date) => b?.openDate && date >= b.openDate ? `개봉 ${days(b.openDate, date)}일 차` : '';
 
 function needsCare(b) {
@@ -443,8 +584,9 @@ function showBottle(id) {
     ${b.tags.length ? `<div>${b.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
     ${b.desc ? `<p>${esc(b.desc)}</p>` : ''}
     ${care ? `<div class="card warn">⚠️ ${care}</div>` : ''}
+    ${valueCard(b)}
     <div class="card">${levelBar(b.level)} ${b.level}% · ${status(b)}
-      <div class="mut">${[b.buyDate && '구입 ' + b.buyDate, b.shop, b.price && '₩' + b.price.toLocaleString(), b.openDate && '개봉 ' + b.openDate, b.location && '📍' + b.location].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="mut">${[b.buyDate && '구입 ' + b.buyDate, b.shop, b.price && '구매 ₩' + b.price.toLocaleString(), b.openDate && '개봉 ' + b.openDate, b.location && '📍' + b.location].filter(Boolean).map(esc).join(' · ')}</div>
       ${b.note ? `<div class="mut">${esc(b.note)}</div>` : ''}</div>
     ${chart}
     <div class="row"><button onclick="openLogForm(null,'${b.id}')">+ 시음 기록</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
@@ -500,10 +642,11 @@ function delLog(id) {
 }
 
 // ── 추천 ──
-function recommend({date, occ, years, mood, pair, openedOnly}) {
+function recommend({date, occ, years, mood, pair, openedOnly, taste}) {
   const m = +date.slice(5, 7);
   const season = m <= 2 || m === 12 ? '겨울' : m <= 5 ? '봄' : m <= 8 ? '여름' : '가을';
-  const parts = [[OCC[occ], 1], [MOOD[mood], 1.5], [PAIR[pair], 1], [SEASON[season], .5]].filter(p => p[0]);
+  const st = taste ? tasteStats() : null, useTaste = st && st.n >= 3;
+  const parts = [[OCC[occ], 1], [MOOD[mood], 1.5], [PAIR[pair], 1], [SEASON[season], .5], [useTaste ? st.pref : null, .7]].filter(p => p[0]);
   const target = AXES.map((_, i) => parts.reduce((s, [v, w]) => s + v[i] * w, 0));
   const tmax = Math.max(...target), week = new Date(date) - 7 * 864e5;
   const pool = db.bottles.filter(b => b.level > 0 && (!openedOnly || b.openDate));
@@ -517,6 +660,7 @@ function recommend({date, occ, years, mood, pair, openedOnly}) {
     const scored = db.logs.filter(l => l.bottleId === b.id && l.score != null);
     if (scored.length) { const a = avg(scored.map(l => l.score)); s += (a - 80) / 10; if (a >= 88) why.push(`내 평균 ${a.toFixed(0)}점`); }
     if (db.logs.some(l => l.bottleId === b.id && new Date(l.date) >= week && l.date <= date)) { s -= 1.5; why.push('최근 7일 안에 마셨어요'); }
+    if (useTaste) { const t = tasteBonus(b, st); s += t.s; if (t.why) why.push(t.why); }
     if (b.level <= 25) why.push('얼마 안 남았어요. 마무리하기 좋은 날');
     return {b, s, why, p};
   }).sort((a, c) => c.s - a.s).slice(0, 3);
@@ -526,7 +670,7 @@ $('#rf').onsubmit = e => {
   e.preventDefault();
   const f = e.target;
   const {results, target, season} = recommend({date: f.date.value, occ: f.occ.value, years: +f.years.value || 0,
-    mood: f.mood.value, pair: f.pair.value, openedOnly: f.openedOnly.checked});
+    mood: f.mood.value, pair: f.pair.value, openedOnly: f.openedOnly.checked, taste: f.taste.checked});
   $('#recs').innerHTML = results.length
     ? `<p class="mut">${season} · 오늘 조건의 풍미 <span class="legend"><i style="background:var(--acc2)"></i></span>와 바틀 풍미 <span class="legend"><i style="background:var(--acc)"></i></span> 비교</p>` +
       results.map((x, i) => `<div class="card click" onclick="showBottle('${x.b.id}')"><div class="flex">
@@ -542,19 +686,33 @@ const SCAN_PROMPT = `이 위스키 병/박스 사진의 라벨을 읽고 아래 
 {"name": 한국에서 흔히 쓰는 한글 표기 + 숙성연수 (예: "글렌피딕 12", "라프로익 10", "맥캘란 12 셰리 오크"),
  "distillery": 증류소 한글 표기, "type": ${TYPES.map(t => `"${t}"`).join('|')} 중 하나,
  "region": 예 "스코틀랜드 아일라", "미국 켄터키", "일본", "age": 숫자 (무연산이면 0), "abv": 숫자,
- "cs": 캐스크 스트렝스 여부 true/false, "cask": 캐스크 정보 (예 "셰리 (올로로소)", "버번 + 포트 피니시"), "ppm": 숫자 또는 null}`;
-async function shrink(file) {
-  const img = await createImageBitmap(file), s = Math.min(1, 1600 / Math.max(img.width, img.height));
+ "cs": 캐스크 스트렝스 여부 true/false, "cask": 캐스크 정보 (예 "셰리 (올로로소)", "버번 + 포트 피니시"), "ppm": 숫자 또는 null,
+ "volume": 용량 ml 숫자 (예 700, 750, 1000),
+ "market_krw": 이 제품을 한국 국내 주류 매장에서 살 때의 일반적인 소매가 추정 (원, 숫자). 짐작하기 어려우면 null}`;
+// 사진을 줄여 JPEG dataURL로 (AI 전송용 1600px, 바틀 사진 저장용 640px)
+async function shrinkTo(file, max, q) {
+  const img = await createImageBitmap(file), s = Math.min(1, max / Math.max(img.width, img.height));
   const cv = Object.assign(document.createElement('canvas'), {width: img.width * s | 0, height: img.height * s | 0});
   cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  return cv.toDataURL('image/jpeg', .85).split(',')[1];
+  return cv.toDataURL('image/jpeg', q);
 }
+const shrink = async file => (await shrinkTo(file, 1600, .85)).split(',')[1];
+async function keepPhoto(file) {
+  try { setFormPhoto(await shrinkTo(file, 640, .7)); return true; }
+  catch { $('#scanmsg').textContent = '이 사진은 열 수 없어요. 다른 사진으로 해 보세요.'; return false; }
+}
+$('#pick').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (file && await keepPhoto(file)) $('#scanmsg').textContent = '사진을 넣었어요. 저장하면 바틀 사진이 돼요.';
+};
 $('#scan').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
+  const msg = $('#scanmsg');
+  const kept = await keepPhoto(file); // 스캔한 라벨 사진은 바틀 사진으로 남김
   const key = localStorage.getItem(KEY + '-gkey');
-  if (!key) return alert('설정 탭에서 Gemini API 키를 먼저 넣어주세요');
-  const msg = $('#scanmsg'); msg.textContent = '라벨 읽는 중…';
+  if (!key) { msg.textContent = (kept ? '사진은 넣었어요. ' : '') + '자동 입력은 설정 탭에서 Gemini API 키를 넣으면 돼요.'; return; }
+  msg.textContent = '라벨 읽는 중…';
   try {
     const model = localStorage.getItem(KEY + '-gmodel') || 'gemini-2.5-flash';
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -568,10 +726,190 @@ $('#scan').onchange = async e => {
     if (c) fillFromCatalog(c);
     const got = Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
     if (got.type && !TYPES.includes(got.type)) got.type = '기타';
-    fill($('#bf'), got);
-    msg.textContent = '✓ 자동 입력했어요. 내용을 확인하고 저장하세요.';
+    if (!(+got.volume > 0)) delete got.volume;
+    const f = $('#bf'), est = Math.round(+o.market_krw / 1000) * 1000;
+    fill(f, got);
+    // 국내 시세: 직접 넣은 값이 있으면 그대로 두고, 비어 있거나 이전 추정값일 때만 AI 추정으로 채움
+    if (est > 0 && (!f.marketPrice.value || f.marketEst.value === '1')) { f.marketPrice.value = est; f.marketEst.value = '1'; }
+    showEst();
+    msg.textContent = '✓ 자동 입력했어요' + (kept ? ' (라벨 사진도 바틀 사진으로 넣었어요)' : '') + '. 내용을 확인하고 저장하세요.' + (est > 0 ? ' 국내 시세는 AI 추정이에요.' : '');
   } catch (err) { msg.textContent = '스캔 실패: ' + err.message; }
 };
+
+// ── 내 취향 분석: 점수를 매긴 시음 기록을 피트 강도·캐스크·분류별로 묶음 ──
+function peatGroup(b) {
+  if (b.ppm > 40) return '헤비 피트 (40ppm 초과)';
+  if (b.ppm > 20) return '미디엄 피트 (21~40ppm)';
+  if (b.ppm > 0) return '라이트 피트 (1~20ppm)';
+  if (b.ppm === 0) return '논피트';
+  return (b.tags || []).some(t => t === '피트' || t === '스모키') || profile(b)[0] >= 3 ? '피트 (PPM 모름)' : '논피트';
+}
+function caskGroup(c) {
+  c = String(c || '');
+  if (!c.trim()) return '캐스크 정보 없음';
+  const sh = /셰리|sherry|PX|올로로소|oloroso/i.test(c), bb = /버번|bourbon|아메리칸/i.test(c);
+  if (/포트|port/i.test(c)) return '포트';
+  if (/와인|wine|마데이라|소테른/i.test(c)) return '와인';
+  if (/럼|rum/i.test(c)) return '럼';
+  if (/미즈나라|mizunara/i.test(c)) return '미즈나라';
+  if (/버진|virgin/i.test(c)) return '버진 오크';
+  if (sh && bb) return '버번 + 셰리';
+  if (sh) return '셰리';
+  if (bb) return '버번';
+  return '기타';
+}
+const TASTE_DIMS = [['peat', '피트 강도', peatGroup], ['cask', '캐스크', b => caskGroup(b.cask)], ['style', '분류', b => b.type || '기타']];
+function tasteStats() {
+  const rows = db.logs.filter(l => l.score != null && bottle(l.bottleId)).map(l => ({l, b: bottle(l.bottleId)}));
+  if (!rows.length) return null;
+  const overall = avg(rows.map(r => r.l.score)), dims = {};
+  for (const [key, , fn] of TASTE_DIMS) {
+    const m = new Map();
+    for (const {l, b} of rows) {
+      const g = fn(b), e = m.get(g) || {group: g, scores: [], bottles: new Set()};
+      e.scores.push(l.score); e.bottles.add(b.id); m.set(g, e);
+    }
+    dims[key] = new Map([...m].map(([g, e]) => [g, {group: g, n: e.scores.length, bottles: e.bottles.size, avg: avg(e.scores)}]));
+  }
+  // 평균 이상 점수를 준 시음의 풍미 = 내가 좋아하는 풍미
+  const liked = rows.filter(r => r.l.score >= overall), src = liked.length ? liked : rows;
+  const pref = AXES.map((_, i) => avg(src.map(r => (r.l.flavor ? vec(r.l.flavor) : profile(r.b))[i])));
+  return {n: rows.length, overall, dims, pref};
+}
+function tasteBonus(b, st) {
+  if (!st) return {s: 0, why: ''};
+  let s = 0, best = null;
+  TASTE_DIMS.forEach(([key, label, fn]) => {
+    const g = st.dims[key].get(fn(b));
+    if (!g || g.n < 2) return;
+    const d = (g.avg - st.overall) / 10;
+    s += d;
+    if (d > 0.25 && (!best || g.avg > best.avg)) best = {...g, label};
+  });
+  return {s, why: best ? `내 취향: ${best.group} 평균 ${best.avg.toFixed(0)}점` : ''};
+}
+function renderTaste() {
+  const st = tasteStats();
+  if (!st || st.n < 3) {
+    $('#taste').innerHTML = `<h2>🎯 내 취향 분석</h2><p class="mut">보유 바틀에 남긴 시음 기록 중 총점이 있는 기록이 3개 이상 쌓이면, 피트 강도·캐스크·분류별로 어떤 스타일에 점수를 높게 줬는지 보여 줘요. (지금 ${st ? st.n : 0}개)</p>`;
+    return;
+  }
+  const block = ([key, label]) => {
+    const gs = [...st.dims[key].values()].sort((a, c) => c.avg - a.avg || c.n - a.n);
+    const top = gs.find(g => g.n >= 2);
+    return `<div style="flex:1 1 220px"><b>${label}</b>${top ? ` <span class="chip">최고: ${esc(top.group)}</span>` : ''}
+      <table>${gs.map(g => `<tr><td>${esc(g.group)}</td><td class="n"><span class="bar" style="width:${Math.max(4, (g.avg - 60) * 1.5).toFixed(0)}px"></span>${g.avg.toFixed(0)}점</td><td class="n mut">${g.n}회·${g.bottles}병</td></tr>`).join('')}</table></div>`;
+  };
+  $('#taste').innerHTML = `<h2>🎯 내 취향 분석</h2>
+    <p class="mut">총점이 있는 시음 ${st.n}회 기준 · 전체 평균 ${st.overall.toFixed(0)}점. 2회 이상 마신 그룹만 "최고"와 추천에 반영해요.</p>
+    <div class="flex">${radar([{v: st.pref, color: 'var(--acc)'}], 150)}<p class="mut" style="flex:1 1 200px">왼쪽 차트: 평균 이상 점수를 준 시음의 풍미예요. "오늘의 한 잔"에서 "내 취향 반영"을 켜면 이 풍미와 아래 점수가 추천에 더해져요.</p></div>
+    <div class="flex" style="align-items:flex-start">${TASTE_DIMS.map(block).join('')}</div>`;
+}
+
+// ── 위시리스트·목표가 ──
+const toKRW = (n, cur) => cur === 'USD' ? n * db.fx.USD : cur === 'JPY' ? n * db.fx.JPY : n;
+const toUSD = (n, cur) => cur === 'USD' ? n : toKRW(n, cur) / db.fx.USD;
+const money = (n, cur) => cur === 'USD' ? '$' + (+n).toLocaleString() : cur === 'JPY' ? '¥' + Math.round(n).toLocaleString() : won(n);
+$('#wf').cur.innerHTML = $('#df').cur.innerHTML = Object.entries(CURS).map(([k, v]) => `<option value="${k}">${v} (${k})</option>`).join('');
+function openWishForm(id) {
+  const f = $('#wf'); f.reset(); f.id.value = '';
+  f.seenDate.value = today();
+  if (id) fill(f, db.wish.find(w => w.id === id));
+  $('#wd').showModal();
+}
+$('#wf').onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), num = k => d[k] === '' ? null : +d[k];
+  const w = {...db.wish.find(x => x.id === d.id), ...d, id: d.id || uid(), name: d.name.trim(), target: num('target'), seen: num('seen'), ml: num('ml')};
+  upsert(db.wish, w);
+  $('#wd').close(); save();
+};
+function delWish(id) {
+  if (confirm('위시리스트에서 뺄까요?')) { db.wish = db.wish.filter(w => w.id !== id); save(); }
+}
+function wishStatus(w) {
+  if (!(w.seen > 0)) return {txt: '본 가격을 넣으면 목표가와 비교해요', cls: 'mut', hit: false};
+  if (!(w.target > 0)) return {txt: '목표가를 넣으면 비교해요', cls: 'mut', hit: false};
+  const d = w.target - toKRW(w.seen, w.cur);
+  return d >= 0 ? {txt: `✅ 목표가보다 ${won(d)} 싸요`, cls: 'ok', hit: true} : {txt: `목표가보다 ${won(-d)} 비싸요`, cls: 'bad', hit: false};
+}
+function wishToDuty(id) {
+  const w = db.wish.find(x => x.id === id);
+  if (!(w.seen > 0)) return alert('본 가격을 먼저 넣어 주세요');
+  db.duty.items.push({id: uid(), name: w.name, ml: w.ml || 700, price: w.seen, cur: w.cur || 'KRW'});
+  save(); $('#dlist').scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+function wishBought(id) {
+  const w = db.wish.find(x => x.id === id);
+  openBottleForm();
+  const c = cat(w.name); if (c) fillFromCatalog(c);
+  fill($('#bf'), {name: w.name, buyDate: today(), shop: w.where || '', price: w.seen > 0 ? Math.round(toKRW(w.seen, w.cur)) : '', volume: w.ml || ''});
+  wishToRemove = id;
+  $('#scanmsg').textContent = '저장하면 내 바틀에 들어가고 위시리스트에서는 빠져요.';
+}
+function renderWish() {
+  const ws = db.wish.map(w => ({w, st: wishStatus(w)})).sort((a, c) => c.st.hit - a.st.hit);
+  $('#wlist').innerHTML = ws.map(({w, st}) => `<div class="card" style="background:var(--card2)">
+    <div class="top"><b>${esc(w.name)}</b><span class="${st.cls}">${esc(st.txt)}</span></div>
+    <div class="mut">${[w.target > 0 && '목표가 ' + won(w.target), w.seen > 0 && `본 가격 ${money(w.seen, w.cur)}${w.cur && w.cur !== 'KRW' ? ` (약 ${won(toKRW(w.seen, w.cur))})` : ''}`, w.where, w.seenDate].filter(Boolean).map(esc).join(' · ')}</div>
+    ${w.note ? `<div class="mut">${esc(w.note)}</div>` : ''}
+    <div class="row" style="margin-top:6px"><button class="sub" onclick="openWishForm('${w.id}')">수정</button><button class="sub" onclick="wishToDuty('${w.id}')">면세 계산기에 담기</button><button class="sub" onclick="wishBought('${w.id}')">샀어요</button><button class="sub" onclick="delWish('${w.id}')">삭제</button></div>
+  </div>`).join('') || '<p class="mut">아직 비어 있어요.</p>';
+}
+
+// ── 면세 한도 계산기 (1인당 기준 × 동반 성인 수) ──
+$('#df').onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  db.duty.items.push({id: uid(), name: d.name.trim(), ml: +d.ml, price: +d.price, cur: d.cur});
+  e.target.name.value = ''; e.target.price.value = '';
+  save();
+};
+function delDuty(id) { db.duty.items = db.duty.items.filter(x => x.id !== id); save(); }
+function clearDuty() { if (confirm('담은 병을 모두 비울까요?')) { db.duty.items = []; save(); } }
+$('#dset').onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), n = (k, min) => Math.max(min, +d[k] || 0);
+  Object.assign(db.duty, {liters: n('liters', 0), usd: n('usd', 0), bottles: n('bottles', 0), adults: Math.max(1, Math.round(+d.adults || 1))});
+  if (+d.USD > 0) db.fx.USD = +d.USD;
+  if (+d.JPY > 0) db.fx.JPY = +d.JPY;
+  save(); alert('저장했어요');
+};
+function resetDuty() {
+  if (!confirm('면세 기준과 환율을 기본값으로 되돌릴까요? (담은 병은 그대로)')) return;
+  Object.assign(db.duty, DUTY_DEFAULT); db.fx = {...FX_DEFAULT}; save();
+}
+function dutyCheck() {
+  const k = db.duty, a = Math.max(1, k.adults || 1), items = k.items;
+  const L = items.reduce((s, x) => s + (+x.ml || 0), 0) / 1000, usd = items.reduce((s, x) => s + toUSD(+x.price || 0, x.cur), 0);
+  const lim = {L: k.liters * a, usd: k.usd * a, n: k.bottles ? k.bottles * a : 0};
+  const rows = [
+    ['병 수', `${items.length}병`, lim.n ? `${lim.n}병` : '제한 없음', !lim.n || items.length <= lim.n],
+    ['총 용량', `${L.toFixed(2)}L`, `${lim.L}L`, L <= lim.L + 1e-9],
+    ['총 금액', `$${usd.toFixed(0)} (약 ${won(usd * db.fx.USD)})`, `$${lim.usd}`, usd <= lim.usd + 1e-9]];
+  return {rows, ok: rows.every(r => r[3]), a, L, usd, lim};
+}
+function renderDuty() {
+  const k = db.duty, f = $('#dset');
+  for (const n of ['liters', 'usd', 'bottles', 'adults']) f[n].value = k[n];
+  f.USD.value = db.fx.USD; f.JPY.value = db.fx.JPY;
+  $('#dutyrule').innerHTML = `1인당 <b>${k.liters}L 이하 · 미화 $${k.usd} 이하</b>${k.bottles ? ` · ${k.bottles}병 이하` : ' · 병 수 제한 없음'} (관세청 여행자 휴대품 안내 기준, 19세 이상). 동반 성인 ${k.adults}명이면 각자 들고 들어오는 기준으로 합산해요. 기본 면세 $800과는 따로 계산돼요. 환율 1달러 ${won(db.fx.USD)}, 100엔 ${won(db.fx.JPY * 100)} — 세관은 주간 고시 환율을 써서 조금 다를 수 있어요.`;
+  $('#dlist').innerHTML = k.items.length ? `<table><tr><th>이름</th><th class="n">용량</th><th class="n">가격</th><th></th></tr>${k.items.map(x =>
+    `<tr><td>${esc(x.name)}</td><td class="n">${x.ml}ml</td><td class="n">${money(x.price, x.cur)}${x.cur !== 'USD' ? `<div class="mut">$${toUSD(x.price, x.cur).toFixed(0)}</div>` : ''}</td><td class="n"><button class="sub" onclick="delDuty('${x.id}')">빼기</button></td></tr>`).join('')}</table>
+    <button class="sub" style="margin-top:6px" onclick="clearDuty()">모두 비우기</button>` : '<p class="mut">사려는 병을 담아 보세요. 위시리스트에서 바로 담을 수도 있어요.</p>';
+  if (!k.items.length) { $('#dsum').innerHTML = ''; return; }
+  const c = dutyCheck();
+  $('#dsum').innerHTML = `<div class="card ${c.ok ? '' : 'warn'}" style="margin-top:8px"><b class="${c.ok ? 'ok' : 'bad'}">${c.ok ? '✅ 면세 범위 안이에요' : '⚠️ 면세 범위를 넘어요. 넘는 만큼은 입국할 때 자진신고 대상이에요'}</b>${c.a > 1 ? ` <span class="mut">(성인 ${c.a}명 합산)</span>` : ''}
+    <table>${c.rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n mut">한도 ${r[2]}</td><td class="n ${r[3] ? 'ok' : 'bad'}">${r[3] ? '통과' : '초과'}</td></tr>`).join('')}</table>
+    ${c.ok ? `<div class="mut">남은 여유: ${Math.max(0, c.lim.L - c.L).toFixed(2)}L · $${Math.max(0, c.lim.usd - c.usd).toFixed(0)}</div>` : ''}</div>`;
+}
+
+function renderStorage() {
+  const used = (localStorage.getItem(KEY) || '').length, photos = db.bottles.filter(b => b.photo).length;
+  const pct = used / 5e6 * 100;
+  $('#storage').innerHTML = `이 기기에 저장된 기록: 약 ${(used / 1e6).toFixed(1)}MB / 브라우저 한도 약 5MB (${pct.toFixed(0)}%) · 바틀 사진 ${photos}장` +
+    (pct > 70 ? '<br><span class="bad">저장 공간이 얼마 안 남았어요. JSON 백업을 받아 두고, 필요 없는 바틀 사진은 바틀 수정에서 "사진 빼기"로 정리하세요.</span>' : '');
+}
 
 // ── 위스키 정보 ──
 function addFromCatalog(i) { openBottleForm(); fillFromCatalog(CATALOG[i]); }
@@ -602,8 +940,11 @@ $('#exp').onclick = () => download(JSON.stringify(db, null, 1), `whisky-diary-${
 function exportCSV(kind) {
   const rows = kind === 'bottles'
     ? db.bottles.map(b => ({이름: b.name, 증류소: b.distillery, 분류: b.type, 지역: b.region, 숙성: b.age, 도수: b.abv, CS: b.cs ? 'Y' : '',
-        캐스크: b.cask, PPM: b.ppm, 맛태그: b.tags.join('/'), 구입일: b.buyDate, 구입처: b.shop, 가격: b.price, 개봉일: b.openDate,
-        잔량: b.level, 보관위치: b.location, 메모: b.note}))
+        캐스크: b.cask, PPM: b.ppm, 맛태그: b.tags.join('/'), 구입일: b.buyDate, 구입처: b.shop, 구매가: b.price, 국내시세: b.marketPrice,
+        시세추정: b.marketEst ? 'AI 추정' : '', 절약액: valueOf(b).save ?? '', 용량ml: b.volume, 잔당원가: valueOf(b).perGlass ? Math.round(valueOf(b).perGlass) : '',
+        개봉일: b.openDate, 잔량: b.level, 남은잔: valueOf(b).left, 보관위치: b.location, 메모: b.note}))
+    : kind === 'wish' ? db.wish.map(w => ({이름: w.name, 목표가원: w.target, 본가격: w.seen, 통화: w.cur, 원화환산: w.seen > 0 ? Math.round(toKRW(w.seen, w.cur)) : '',
+        목표가대비: w.seen > 0 && w.target > 0 ? Math.round(w.target - toKRW(w.seen, w.cur)) : '', 어디서: w.where, 본날짜: w.seenDate, 용량ml: w.ml, 메모: w.note}))
     : db.logs.map(l => ({시음일: l.date, 위스키: l.name, 에어링: air(bottle(l.bottleId), l.date), 방식: l.method, 잔수: l.glasses,
         어떤날: l.occasion, 향: l.nose, 맛: l.palate, 여운: l.finish,
         ...Object.fromEntries(AXES.map(([k, label]) => [label, l.flavor?.[k] ?? ''])), 페어링: l.pairing, 총점: l.score, 메모: l.memo}));
@@ -616,7 +957,7 @@ $('#imp').onchange = async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
     if (!Array.isArray(d.bottles) || !Array.isArray(d.logs)) throw 0;
-    if (confirm(`바틀 ${d.bottles.length}개, 시음 기록 ${d.logs.length}개로 현재 데이터를 덮어쓸까요?`)) {
+    if (confirm(`바틀 ${d.bottles.length}개, 시음 기록 ${d.logs.length}개` + (Array.isArray(d.wish) ? `, 위시리스트 ${d.wish.length}개` : '') + `로 현재 데이터를 덮어쓸까요?`)) {
       localStorage.setItem(KEY, JSON.stringify(d)); location.reload();
     }
   } catch { alert('올바른 백업 파일이 아니에요'); }
@@ -627,7 +968,7 @@ $('#merge').onchange = async e => {
   try {
     const d = JSON.parse(await e.target.files[0].text());
     const r = mergeData(d);
-    if (saveSafely()) { render(); alert(`합쳤어요. 바틀 ${r.bottles}개, 시음 기록 ${r.logs}개 추가` + (r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뜀)` : '')); }
+    if (saveSafely()) { render(); alert(`합쳤어요. 바틀 ${r.bottles}개, 시음 기록 ${r.logs}개` + (r.wish ? `, 위시리스트 ${r.wish}개` : '') + ` 추가` + (r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뜀)` : '')); }
   } catch { alert('올바른 백업 파일이 아니에요'); }
   e.target.value = '';
 };
@@ -641,18 +982,20 @@ function render() {
   const count = key => Object.entries(live.reduce((a, b) => (b[key] && (a[b[key]] = (a[b[key]] || 0) + 1), a), {}))
     .sort((a, c) => c[1] - a[1]).map(([k, n]) => `<span class="chip">${esc(k)} ${n}</span>`).join('');
   const spent = db.bottles.reduce((a, b) => a + (b.price || 0), 0);
+  const priced = db.bottles.filter(b => b.price > 0 && b.marketPrice > 0), saved = priced.reduce((a, b) => a + b.marketPrice - b.price, 0);
   $('#summary').innerHTML = !db.bottles.length ? '<div class="card mut">아직 바틀이 없어요. "+ 바틀 추가"나 "위스키 정보" 탭에서 추가해 보세요.</div>'
     : `<div class="card flex">${live.length ? radar([{v: AXES.map((_, i) => avg(live.map(b => profile(b)[i]))), color: 'var(--acc)'}], 150) : ''}
       <div style="flex:1 1 200px"><b>보유 ${live.length}병</b> <span class="mut">개봉 ${live.filter(b => b.openDate).length} · 미개봉 ${live.filter(b => !b.openDate).length} · 빈 병 ${db.bottles.length - live.length}${spent ? ' · 총 ₩' + spent.toLocaleString() : ''}</span>
+      ${priced.length ? `<div>💰 국내 시세 대비 <b class="${saved >= 0 ? 'ok' : 'bad'}">${won(Math.abs(saved))} ${saved >= 0 ? '아꼈어요' : '더 줬어요'}</b> <span class="mut">(시세를 넣은 ${priced.length}병 기준)</span></div>` : ''}
       <div>${count('type')}</div><div>${count('region')}</div><div class="mut">왼쪽 차트: 내 라인업의 평균 풍미</div></div></div>`;
 
   const q = $('#bq').value.trim(), t = $('#bt').value, st = $('#bs').value;
   const list = db.bottles.filter(b => (!q || [b.name, b.distillery, b.region, b.cask].join(' ').includes(q)) && (!t || b.type === t) &&
     (!st || (st === 'empty' ? b.level === 0 : b.level > 0 && (st === 'open') === !!b.openDate)));
-  $('#blist').innerHTML = list.map(b => `<div class="card click" onclick="showBottle('${b.id}')">
+  $('#blist').innerHTML = list.map(b => { const v = valueOf(b); return `<div class="card click flex" onclick="showBottle('${b.id}')">${thumb(b)}<div style="flex:1 1 200px">
     <div class="top"><b>${esc(b.name)}</b><span>${levelBar(b.level)}</span></div>
     <div class="mut">${spec(b)}</div>
-    <div class="mut">${status(b)}${b.location ? ' · 📍' + esc(b.location) : ''}</div></div>`).join('');
+    <div class="mut">${status(b)}${b.location ? ' · 📍' + esc(b.location) : ''}${v.perGlass ? ' · 잔당 ' + won(v.perGlass) : ''}${v.save > 0 ? ` · <span class="ok">${won(v.save)} 아낌</span>` : ''}</div></div></div>`; }).join('');
 
   const month = today().slice(0, 7), ml = db.logs.filter(l => l.date.startsWith(month)), sc = db.logs.filter(l => l.score != null);
   $('#stats').innerHTML = `이번 달 <b>${ml.reduce((a, l) => a + l.glasses, 0)}잔</b> (${ml.length}회) · 전체 ${db.logs.reduce((a, l) => a + l.glasses, 0)}잔${sc.length ? ` · 평균 ${avg(sc.map(l => l.score)).toFixed(0)}점` : ''}`;
@@ -660,6 +1003,7 @@ function render() {
     <div class="top"><b>${esc(l.name)}</b><span><button class="sub" onclick="event.stopPropagation();openLogForm('${l.id}')">수정</button> <button class="sub" onclick="event.stopPropagation();delLog('${l.id}')">삭제</button></span></div>
     <div class="mut">${l.date} ${air(bottle(l.bottleId), l.date)} · ${esc(l.occasion)} · ${esc(l.method || '')} · ${l.glasses}잔 · ${l.score ?? '-'}점</div>
     ${notes(l)}</div>`).join('');
+  renderTaste(); renderWish(); renderDuty(); renderStorage();
 }
 ['#bq', '#bt', '#bs'].forEach(s => $(s).addEventListener('input', render));
 renderCatalog();
