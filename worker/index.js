@@ -19,7 +19,8 @@ Reply with ONE JSON object only, no other words. Use null for anything you canno
  "cask": cask words printed on the label (e.g. "Sherry Oak", "Double Cask"),
  "cask_strength": true if the label says cask strength,
  "edition": edition or batch printed (e.g. "15.1"),
- "words": up to 12 other distinct words printed on the label}`;
+ "words": up to 12 other distinct words printed on the label,
+ "fill_percent": how full the bottle looks, judged from the liquid line through the glass, as a percent number (100 = full or sealed, 50 = half, 25 = a quarter). Use null if you cannot see the liquid (dark or opaque glass, a box, or only the label in view)}`;
 
 const kstDate = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -36,12 +37,19 @@ function parseLabel(r) {
   if (a < 0 || b < a) return null;
   try { return JSON.parse(t.slice(a, b + 1)); } catch { return null; }
 }
+// 남은 양: 25% 단위로 맞춤 (0.5처럼 비율로 답하면 퍼센트로 바꿈), 못 봤으면 null
+function fillPct(v) {
+  v = +v;
+  if (v == null || !isFinite(v) || v <= 0 || v > 100) return null;
+  if (v <= 1) v *= 100;
+  return Math.max(25, Math.min(100, Math.round(v / 25) * 25));
+}
 function cleanLabel(o) {
   const s = (v, n = 120) => v == null || v === '' ? null : String(v).slice(0, n);
   const num = v => v == null || v === '' || !isFinite(+v) ? null : +v;
   return {name_en: s(o.name_en), brand: s(o.brand, 60), age: num(o.age), abv: num(o.abv), volume: num(o.volume),
     cask: s(o.cask, 80), cask_strength: o.cask_strength === true, edition: s(o.edition, 30),
-    words: Array.isArray(o.words) ? o.words.slice(0, 12).map(w => String(w).slice(0, 40)) : []};
+    words: Array.isArray(o.words) ? o.words.slice(0, 12).map(w => String(w).slice(0, 40)) : [], fill_percent: fillPct(o.fill_percent)};
 }
 
 export default {
@@ -50,8 +58,12 @@ export default {
     // 관리자 1회: Meta 모델 사용 조건 동의 (승현님이 직접 주소를 열어야 함)
     if (req.method === 'GET' && url.pathname === '/agree') {
       if (!env.CLUB_KEY || url.searchParams.get('key') !== env.CLUB_KEY) return json({error: '비밀번호가 맞지 않아요'}, 401);
-      const r = await env.AI.run(MODEL, {prompt: 'agree'});
-      return json({ok: true, model: MODEL, answer: r?.response ?? null}, 200);
+      try {
+        const r = await env.AI.run(MODEL, {prompt: 'agree'});
+        return json({ok: true, model: MODEL, answer: r?.response ?? null}, 200);
+      } catch (e) {
+        return json({error: 'AI 호출 실패', detail: String(e?.message || e).slice(0, 300)}, 500);
+      }
     }
     const cors = corsHeaders(origin, env);
     if (!cors) return json({error: '허용되지 않은 주소에서 온 요청이에요'}, 403);
@@ -75,7 +87,7 @@ export default {
 
     let r;
     try {
-      r = await env.AI.run(MODEL, {messages: [{role: 'user', content: PROMPT}], image, max_tokens: 400, temperature: 0});
+      r = await env.AI.run(MODEL, {messages: [{role: 'user', content: PROMPT}], image, max_tokens: 450, temperature: 0});
     } catch (e) {
       const m = String(e?.message || e);
       if (/agree|licen|5016/i.test(m)) return json({error: '관리자가 아직 AI 모델 사용 동의를 하지 않았어요.'}, 503, cors);
