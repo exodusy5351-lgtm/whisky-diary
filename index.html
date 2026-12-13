@@ -376,6 +376,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <button type="button" id="bulksave" class="wide" onclick="bulkSave()" disabled>저장할 병이 없어요</button>
 </div></dialog>
 <dialog id="dd" class="sheet"></dialog>
+<input type="file" id="lvcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="lvpic" accept="image/*" hidden>
 
 <script src="catalog.js"></script>
 <script>
@@ -743,7 +745,11 @@ function showBottle(id) {
     ${valueCard(b)}
     <div class="card">${levelBar(b.level)} ${b.level}%${b.levelEst ? ' (사진으로 어림)' : ''} · ${status(b)}
       <div class="mut">${[b.buyDate && '구입 ' + b.buyDate, b.shop, b.price && '구매 ₩' + b.price.toLocaleString(), b.openDate && '개봉 ' + b.openDate, b.location && '📍' + b.location].filter(Boolean).map(esc).join(' · ')}</div>
-      ${b.note ? `<div class="mut">${esc(b.note)}</div>` : ''}</div>
+      ${b.note ? `<div class="mut">${esc(b.note)}</div>` : ''}
+      <div class="mut" style="margin-top:8px">마시고 줄었으면 눌러서 바꾸기</div>
+      <div class="flex">${LEVELS.map(l => `<button type="button" class="${b.level === l ? '' : 'sub'}" onclick="setLevel('${b.id}',${l})">${l ? l + '%' : '빈 병'}</button>`).join('')}</div>
+      <div class="flex"><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvcam')">📷 찍어서 잔량 어림</button><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvpic')">🖼 앨범 사진으로</button></div>
+      <div id="lvmsg" class="mut"></div></div>
     ${chart}
     <div class="row"><button onclick="openLogForm(null,'${b.id}')">+ 시음 기록</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
     <h2>에어링 타임라인 (${ls.length})</h2>
@@ -753,6 +759,37 @@ function showBottle(id) {
       <div class="flex">${l.flavor ? radar([{v: vec(l.flavor), color: 'var(--acc)'}], 120) : ''}<div>${notes(l)}</div></div></div>`).join('') || '<p class="mut">아직 시음 기록이 없어요.</p>'}</div>`;
   $('#dd').showModal();
 }
+// 바틀 화면에서 잔량만 바로 바꾸기 (직접 누르면 "사진으로 어림" 표시는 지움)
+function setLevel(id, level, est = false) {
+  const b = bottle(id); if (!b) return;
+  const prev = {level: b.level, levelEst: b.levelEst, openDate: b.openDate};
+  b.level = level; b.levelEst = est;
+  const opened = level < 100 && !b.openDate;
+  if (opened) b.openDate = today(); // 줄었으면 개봉한 병이므로, 개봉일이 비어 있으면 오늘로
+  if (!persist()) { Object.assign(b, prev); alert('저장 공간이 부족해 바꾸지 못했어요.'); return; }
+  render(); showBottle(id);
+  return opened;
+}
+// 사진을 다시 찍어 잔량만 어림 (라벨 인식 한 번을 씀)
+let lvTarget = null;
+function levelByPhoto(id, input) {
+  if (!cfReady() && !gKey()) { $('#lvmsg').textContent = '설정 탭에서 취미반 비밀번호를 넣으면 사진으로 잔량을 어림해 줘요. 지금은 위 버튼으로 바꿔 주세요.'; return; }
+  lvTarget = id; $('#' + input).click();
+}
+$('#lvcam').onchange = $('#lvpic').onchange = async e => {
+  const file = e.target.files[0], id = lvTarget; e.target.value = '';
+  if (!file || !id) return;
+  $('#lvmsg').textContent = '사진에서 잔량 보는 중… (5~20초)';
+  let v, left = null;
+  try {
+    if (cfReady()) { const j = await cfReadLabel(file); v = j.label?.fill_percent; left = j.left; }
+    else v = (await readLabel(file)).fill_percent;
+  } catch (err) { $('#lvmsg').textContent = '읽지 못했어요: ' + err.message; return; }
+  const p = fillOf(v), more = left != null ? ` 오늘 ${left}번 더 쓸 수 있어요.` : '';
+  if (p == null) { $('#lvmsg').textContent = '사진에서 술 높이가 안 보여요. 병 옆모습이 밝게 보이게 다시 찍거나 위 버튼으로 바꿔 주세요.' + more; return; }
+  const opened = setLevel(id, p, true);
+  $('#lvmsg').textContent = `사진으로 어림해 ${p}%로 바꿨어요. 다르면 위 버튼으로 고쳐 주세요.` + (opened ? ' 개봉일은 오늘로 넣었어요.' : '') + more;
+};
 const notes = l => (l.nose ? `<div>👃 ${esc(l.nose)}</div>` : '') + (l.palate ? `<div>👅 ${esc(l.palate)}</div>` : '') +
   (l.finish ? `<div>✨ ${esc(l.finish)}</div>` : '') + (l.memo ? `<div class="mut">${esc(l.memo)}</div>` : '');
 
@@ -776,6 +813,7 @@ function openLogForm(id, bottleId) {
 function updateLogPreview() {
   const f = $('#lf'), b = bottle(f.bottleId.value);
   $('#lnameL').style.display = b ? 'none' : '';
+  f.level.options[0].textContent = b ? `변경 없음 (지금 ${b.level ? b.level + '%' : '빈 병'})` : '변경 없음';
   $('#airing').textContent = !b ? '' : b.openDate ? (air(b, f.date.value) ? `🕰 ${air(b, f.date.value)} 시음` : '') : '미개봉 병이에요. 저장하면 이 날짜가 개봉일로 기록돼요.';
   const v = AXES.map(([k]) => { $('#sv-' + k).textContent = f['f_' + k].value; return +f['f_' + k].value; });
   $('#lradar').innerHTML = radar([{v, color: 'var(--acc)'}], 160);
