@@ -81,6 +81,12 @@ svg text{fill:var(--mut);font-size:10px}
 .qc{margin-top:-4px}.qc:empty{display:none}.qc .chip{padding:3px 10px;font-size:.8em}
 .drink .chip{padding:6px 10px;font-size:.82em;min-height:36px}.drink .gl .chip,.drink .sc .chip,.qc .chip{min-height:40px;padding:8px 12px}
 #dayd{padding-bottom:0}#dayd .dday{width:auto;flex:1;max-width:170px}
+.brow{display:grid;grid-template-columns:minmax(70px,1fr) 2fr auto;gap:8px;align-items:center;padding:4px 0;font-size:.9em}.brow.click{min-height:40px}.bbar{background:var(--line);border-radius:4px;height:8px;overflow:hidden}.bbar i{display:block;height:100%;background:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.kpis div{background:var(--card2);border-radius:10px;padding:8px 2px}.kpis b{display:block;font-size:1.3em}.kpis span{font-size:.75em;color:var(--mut)}
+.soon{border-top:1px solid var(--line);padding:8px 0}.soon .fbtn,.srow button,.egal button{min-height:44px}.srow{padding:6px 0;border-top:1px solid var(--line)}
+.egal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.egal .eg{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:4px;align-content:start}
+.egal img,.egal .ph0{width:100%;height:120px;object-fit:cover;border-radius:8px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:2.4em}.egal .row>*{flex:1 1 60px;padding:4px;font-size:.82em}
+.hist .tl div{margin:4px 0}.hist summary{min-height:36px;display:flex;align-items:center;gap:6px;cursor:pointer}.bk{border:1px solid var(--acc)}
 .tools{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.tools button{flex:0 0 auto;min-height:44px}
 table.cmp{border-collapse:collapse;width:100%}table.cmp td,table.cmp th{padding:6px 8px;border-top:1px solid var(--line);text-align:left;font-size:.9em;vertical-align:top}
 #exd h3{margin:10px 0 4px;font-size:1em}#exd details summary{min-height:32px;cursor:pointer}
@@ -117,6 +123,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <datalist id="cat"></datalist>
 <datalist id="regions"></datalist>
+<datalist id="locs"></datalist>
 <datalist id="casks"><option>버번</option><option>셰리 (올로로소)</option><option>셰리 (PX)</option><option>버번 + 셰리</option><option>포트 피니시</option><option>와인 피니시</option><option>럼 피니시</option><option>미즈나라</option><option>버진 오크</option></datalist>
 <datalist id="shops"><option>면세점</option><option>바틀샵</option><option>마트</option><option>해외직구</option><option>선물</option><option>증류소 현지</option></datalist>
 
@@ -129,6 +136,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div id="summary"></div>
     <div class="row" style="margin:8px 0 0"><button onclick="$('#quick').click()">📷 사진 찍어 등록</button><button onclick="$('#quickg').click()">🖼 앨범 사진으로 등록</button></div>
     <div class="row" style="margin:8px 0"><button class="fbtn" onclick="openBottleForm()">+ 직접 입력</button><button class="fbtn" onclick="openBulk()">📚 여러 병 한 번에</button></div>
+    <div class="tools"><button class="fbtn" onclick="openSoon()">🕒 먼저 마실 병</button><button class="fbtn" onclick="openBoard()">📊 현황판</button><button class="fbtn" onclick="openShares()">🍶 나눔·소분</button><button class="fbtn" onclick="openEmpty('')">🫙 빈 병</button><button class="fbtn" onclick="openBarcode()">🔢 바코드</button></div>
     <div class="srch">
       <input id="bq" type="search" placeholder="이름, 증류소, 캐스크">
       <select id="bt" aria-label="분류"></select>
@@ -136,6 +144,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
     </div>
     <input type="file" id="quick" accept="image/*" capture="environment" hidden>
     <input type="file" id="quickg" accept="image/*" hidden>
+    <input type="file" id="bccam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="bcpic" accept="image/*" hidden>
     <div id="blist"></div>
   </section>
 
@@ -274,9 +284,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div class="card">
       <h2>💾 백업</h2>
       <p class="mut">데이터는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 백업하세요.</p>
-      <div class="row"><button id="exp">JSON 백업</button><button class="sub" onclick="exportCSV('bottles')">바틀 CSV</button><button class="sub" onclick="exportCSV('logs')">시음 CSV</button></div>
-      <label style="margin-top:8px">JSON 합치기 <span class="mut">(지금 기록은 그대로 두고, 겹치지 않는 바틀·시음 기록만 더해요. 다이어리·Whiskey Vault 백업 파일 모두 가능)</span><input type="file" id="merge" accept=".json,application/json"></label>
-      <label style="margin-top:8px">JSON 복원 <span class="mut">(지금 기록을 지우고 파일 내용으로 바꿔요)</span><input type="file" id="imp" accept=".json,application/json"></label>
+      <div class="row"><button type="button" onclick="backupNow()">📤 백업 보내기 (드라이브·나에게)</button></div>
+      <p class="mut" style="margin:4px 0 0">공유 창이 뜨면 Google Drive, 카카오톡 나에게 보내기, 파일 앱 중 편한 곳을 고르면 돼요. 공유 창이 없는 브라우저는 파일로 내려받아요.</p>
+      <div class="row" style="margin-top:8px;align-items:end"><label>백업 알림<select id="bkevery" onchange="saveBkEvery()"><option value="7">7일마다</option><option value="14">14일마다</option><option value="30">30일마다</option><option value="0">끄기</option></select></label><span id="bklast" class="mut" style="flex:2 1 200px"></span></div>
+      <p id="bkmsg" class="mut"></p>
+      <details style="margin:8px 0" ontoggle="this.open && renderSnaps()"><summary class="mut">이 기기 안의 자동 사본 (최근 7일)</summary><p class="mut">하루 한 번, 그날 처음 열 때의 기록을 이 기기 안에 따로 남겨요. 실수로 지웠을 때 되돌릴 수 있어요. 브라우저 데이터를 지우면 같이 사라지니 위의 백업도 해 두세요.</p><div id="snaps"></div></details>
+      <div class="row"><button id="exp" class="fbtn">JSON 파일로 내려받기</button><button class="sub" onclick="exportCSV('bottles')">바틀 CSV</button><button class="sub" onclick="exportCSV('logs')">시음 CSV</button></div>
+      <label style="margin-top:8px">JSON 합치기 <span class="mut">(지금 기록은 그대로 두고, 겹치지 않는 바틀·시음 기록만 더해요. 다이어리·Whiskey Vault 백업 파일 모두 가능)</span><input type="file" id="merge" accept=".json,.txt,application/json,text/plain"></label>
+      <label style="margin-top:8px">JSON 복원 <span class="mut">(지금 기록을 지우고 파일 내용으로 바꿔요)</span><input type="file" id="imp" accept=".json,.txt,application/json,text/plain"></label>
       <div class="row" style="margin-top:8px"><button class="sub" onclick="exportCSV('wish')">위시리스트 CSV</button></div>
       <p class="mut" id="storage"></p>
     </div>
@@ -331,7 +346,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div class="row">
       <label>개봉일 (미개봉이면 비움)<input name="openDate" type="date"></label>
       <label>잔량 <span id="lvest" class="mut"></span><select name="level"></select></label>
-      <label>보관 위치<input name="location"></label>
+      <label>보관 위치<input name="location" list="locs"></label>
     </div>
     <label>메모<textarea name="note" rows="2"></textarea></label>
   </fieldset>
@@ -540,6 +555,7 @@ const CURS = {KRW: '원', JPY: '엔', USD: '달러'};
 function migrateExtra(d) {
   if (!Array.isArray(d.wish)) d.wish = [];
   if (!Array.isArray(d.days)) d.days = [];
+  if (!d.codes || typeof d.codes !== 'object' || Array.isArray(d.codes)) d.codes = {};
   const duty = d.duty && typeof d.duty === 'object' ? d.duty : {};
   d.duty = {...DUTY_DEFAULT, ...duty, items: Array.isArray(duty.items) ? duty.items : []};
   d.fx = {...FX_DEFAULT, ...(d.fx && typeof d.fx === 'object' ? d.fx : {})};
@@ -618,6 +634,9 @@ function mergeData(data, {skipSamples = false} = {}) {
       const nw = {...w, id: w.id || uid()}; db.wish.push(nw); wid.add(nw.id); nameKeys(nw.name).forEach(k => wn.add(k)); out.wish++;
     }
   }
+  // 바코드 연결: 없는 것만 더함
+  if (!Array.isArray(data) && data.codes && typeof data.codes === 'object' && !Array.isArray(data.codes))
+    for (const [k, v] of Object.entries(data.codes)) if (/^\d{6,}$/.test(k) && typeof v === 'string' && v && !db.codes[k]) db.codes[k] = v;
   return out;
 }
 // 저장 공간(브라우저 약 5MB)이 모자라면 가져온 사진을 빼고 저장
@@ -656,7 +675,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch { return false; } };
+const persist = () => { let h = []; try { h = trackHist(); } catch {} try { localStorage.setItem(KEY, JSON.stringify(db)); seenInit(); return true; } catch { untrackHist(h); return false; } };
 // 저장 실패(저장 공간 부족) 시 화면과 저장 내용이 어긋나지 않게 다시 불러옴
 const save = () => { if (persist()) return render(); alert('저장 공간이 부족해 저장하지 못했어요. 설정 탭에서 JSON 백업을 받은 뒤 바틀 사진을 몇 장 빼 주세요.'); location.reload(); };
 const bottle = id => db.bottles.find(b => b.id === id);
@@ -871,10 +890,13 @@ function showBottle(id) {
       <div class="flex">${LEVELS.map(l => `<button type="button" class="${b.level === l ? '' : 'sub'}" onclick="setLevel('${b.id}',${l})">${l ? l + '%' : '빈 병'}</button>`).join('')}</div>
       <div class="flex"><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvcam')">📷 찍어서 잔량 어림</button><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvpic')">🖼 앨범 사진으로</button></div>
       <div id="lvmsg" class="mut"></div></div>
+    ${b.level === 0 ? `<div class="card"><div class="mut">🫙 다 마신 병이에요. 또 살까요?</div><div class="row" style="margin-top:6px">${rebuyBtns(b)}</div></div>` : ''}
+    ${locCard(b)}
     ${pairCard(pairInfo(b), b.id)}
     ${openChange(b, ls)}
     ${chart}
-    <div class="row"><button onclick="openDay(null,null,'${b.id}')">📔 오늘 기록에 넣기</button><button class="sub" onclick="openLogForm(null,'${b.id}')">자세히 기록</button><button class="sub" onclick="openCompare(['b:${b.id}'])">↔ 비교</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
+    <div class="row"><button onclick="openDay(null,null,'${b.id}')">📔 오늘 기록에 넣기</button><button class="sub" onclick="openLogForm(null,'${b.id}')">자세히 기록</button><button class="sub" onclick="openCompare(['b:${b.id}'])">↔ 비교</button>${b.level > 0 ? `<button class="sub" onclick="openShare('${b.id}')">🍶 나눔·소분</button>` : ''}<button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
+    ${histCard(b, ls)}
     <h2>에어링 타임라인 (${ls.length})</h2>
     <div class="tl">${ls.map(l => `<div class="card click" onclick="openLogForm('${l.id}')">
       <div class="top"><b>${l.date} <span class="mut">${air(b, l.date)}</span></b><span>${l.score ?? '-'}점</span></div>
@@ -1273,6 +1295,397 @@ function nextBottles() {
   openEx('🧭 다음에 마셔 볼 병', body);
 }
 const subjVec = p => p.id ? profile(bottle(p.id)) : profile(p.x);
+
+// ── 관리: 먼저 마실 병·보관 위치·현황판·나눔/소분·병 이력·빈 병·백업·바코드 ──
+// 병 이력: 저장할 때마다 바뀐 점(새 병, 잔량을 직접 바꿈, 빈 병)을 자동으로 남김. 마신 잔·나눔은 기록에서 바로 보여 줌
+var HIST_MAX = 120, SEEN = null;
+function seenOf(b) { return {level: b.level, levelAt: b.levelAt || 0}; }
+function seenInit() { SEEN = new Map(db.bottles.map(b => [b.id, seenOf(b)])); }
+function trackHist() {
+  if (!SEEN) { seenInit(); return []; }
+  const out = [], now = Date.now();
+  const push = (b, kind, x = {}) => { const e = {at: now, date: today(), kind, ...x}; (b.hist ||= []).push(e); if (b.hist.length > HIST_MAX) b.hist.splice(0, b.hist.length - HIST_MAX); out.push([b, e]); };
+  for (const b of db.bottles) {
+    const s = SEEN.get(b.id);
+    if (!s) { push(b, 'add', {level: b.level}); if (b.level === 0 && !b.emptyDate) b.emptyDate = today(); continue; }
+    if ((b.levelAt || 0) !== s.levelAt && b.level !== s.level) push(b, 'level', {from: s.level, level: b.level, est: !!b.levelEst});
+    if (b.level === 0 && s.level !== 0) { if (!b.emptyDate) b.emptyDate = today(); push(b, 'empty'); }
+    if (b.level > 0 && s.level === 0 && b.emptyDate) { delete b.emptyDate; push(b, 'refill', {level: b.level}); }
+  }
+  return out;
+}
+const untrackHist = list => list.forEach(([b, e]) => { b.hist = (b.hist || []).filter(x => x !== e); });
+seenInit();
+
+// 1) 먼저 마실 병: 병 속 공기(빈 부분)가 많고 연 지 오래될수록 위로
+function soonList() {
+  return db.bottles.filter(b => b.openDate && b.level > 0).map(b => {
+    const d = Math.max(0, days(b.openDate, today())), left = leftMlOf(b), air = Math.max(0, 1 - left / vol(b));
+    const dec = air >= .5 && left > 0 && left <= 375 ? (left <= 100 ? 100 : left <= 200 ? 200 : 375) : 0;
+    return {b, d, left, air, dec, s: air * (1 + d / 120) + d / 730};
+  }).sort((a, c) => c.s - a.s);
+}
+function openSoon() {
+  const L = soonList();
+  openEx('🕒 먼저 마시면 좋은 병', L.length ? '<p class="mut" style="margin:0">병 속 공기가 많고 연 지 오래된 병일수록 맛이 빨리 변해요. 위에 있을수록 먼저 마시면 좋아요.</p>' + L.slice(0, 15).map((x, i) => `<div class="soon">
+    <div class="top click" onclick="showBottle('${x.b.id}')"><b>${i + 1}. ${esc(x.b.name)}</b>${levelBar(x.b.level)}</div>
+    <div class="mut">남은 양 약 ${Math.round(x.left)}ml (${Math.floor(x.left / GLASS)}잔) · 개봉 ${x.d}일째${x.b.location ? ' · 📍' + esc(x.b.location) : ''}</div>
+    ${x.dec ? `<div>🍶 ${x.dec}ml 작은 병에 옮겨 담으면 병 속 공기가 줄어 맛이 덜 변해요.</div>` : ''}
+    <div class="row" style="margin-top:6px"><button type="button" class="fbtn" onclick="$('#exd').close(); openDay(null, null, '${x.b.id}')">📔 오늘 마시기</button>${x.dec ? `<button type="button" class="fbtn" onclick="openShare('${x.b.id}', 'decant')">🍶 소분 기록</button>` : ''}</div></div>`).join('')
+    : '<p class="mut">개봉한 병이 없어요.</p>');
+}
+
+// 2) 보관 위치: 바틀 화면에서 칩 한 번으로
+const DEFAULT_LOCS = ['거실', '주방', '서재', '안방', '창고'];
+function locList() {
+  const n = {}; for (const b of db.bottles) if (b.location) n[b.location] = (n[b.location] || 0) + 1;
+  return Object.entries(n).sort((a, c) => c[1] - a[1]).map(([k]) => k);
+}
+function locCard(b) {
+  const used = locList(), chips = [...new Set([b.location, ...used, ...DEFAULT_LOCS].filter(Boolean))].slice(0, Math.max(6, used.length + 1));
+  return `<div class="card"><div class="mut">📍 보관 위치${b.location ? '' : ' · 눌러서 정해요'}</div><div class="qc" style="margin-top:4px">${chips.map(l => `<button type="button" class="chip ${l === b.location ? 'on' : ''}" data-l="${esc(l)}" onclick="setLoc('${b.id}', this.dataset.l)">${esc(l)}</button>`).join('')}<button type="button" class="chip" onclick="setLocNew('${b.id}')">+ 새 위치</button></div></div>`;
+}
+function setLoc(id, l) {
+  const b = bottle(id); if (!b) return;
+  const prev = b.location || '';
+  b.location = prev === l ? '' : String(l || '').trim();
+  if (!persist()) { b.location = prev; alert('저장 공간이 부족해 바꾸지 못했어요.'); return; }
+  render(); showBottle(id);
+}
+function setLocNew(id) { const l = prompt('어디에 두나요? (예: 거실 장식장, 와인셀러 2칸)'); if (l && l.trim()) setLoc(id, l.trim()); }
+
+// 3) 현황판
+function bars(rows, unit = '', click) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([k, n, arg]) => `<div class="brow${click && arg != null ? ' click' : ''}"${click && arg != null ? ` data-a="${esc(arg)}" onclick="${click}(this.dataset.a)"` : ''}><span>${esc(k)}</span><span class="bbar"><i style="width:${Math.round(n / max * 100)}%"></i></span><b>${n}${unit}</b></div>`).join('');
+}
+const countBy = (list, f) => Object.entries(list.reduce((a, x) => { const k = f(x); if (k) a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, c) => c[1] - a[1]);
+function openBoard() {
+  const live = db.bottles.filter(b => b.level > 0), open = live.filter(b => b.openDate), empty = db.bottles.length - live.length;
+  if (!db.bottles.length) return openEx('📊 현황판', '<p class="mut">아직 바틀이 없어요.</p>');
+  const leftMl = live.reduce((a, b) => a + leftMlOf(b), 0), leftGl = Math.floor(leftMl / GLASS);
+  const from = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), recent = db.logs.filter(l => l.date >= from).reduce((a, l) => a + (+l.glasses || 0), 0), perMonth = recent / 3;
+  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toISOString().slice(0, 7); });
+  const byMonth = months.map(m => [+m.slice(5) + '월', Math.round(db.logs.filter(l => l.date.startsWith(m)).reduce((a, l) => a + (+l.glasses || 0), 0) * 10) / 10]);
+  const ageBand = b => { const d = days(b.openDate, today()); return d < 30 ? '한 달 안' : d < 90 ? '1~3달' : d < 180 ? '3~6달' : d < 365 ? '6달~1년' : '1년 넘음'; };
+  const AGE_ORDER = ['한 달 안', '1~3달', '3~6달', '6달~1년', '1년 넘음'];
+  const opened = countBy(open, ageBand).sort((a, c) => AGE_ORDER.indexOf(a[0]) - AGE_ORDER.indexOf(c[0]));
+  const locs = countBy(live, b => b.location), noLoc = live.filter(b => !b.location).length;
+  const shares = db.bottles.flatMap(b => (b.shares || []).filter(s => s.kind === 'share')), shareMl = shares.reduce((a, s) => a + s.ml, 0), sharePeople = new Set(shares.map(s => s.to)).size;
+  const peat = live.filter(b => peatGroup(b) !== '논피트' && peatGroup(b) !== '모름').length;
+  const ages = live.filter(b => b.age > 0);
+  openEx('📊 현황판', `
+    <div class="kpis"><div><b>${live.length}</b><span>보유 병</span></div><div><b>${open.length}</b><span>개봉</span></div><div><b>${live.length - open.length}</b><span>미개봉</span></div><div><b>${empty}</b><span>빈 병</span></div></div>
+    <div class="card">남은 술 약 <b>${Math.round(leftMl).toLocaleString()}ml</b> · ${leftGl}잔 <span class="mut">(한 잔 ${GLASS}ml)</span>
+      ${perMonth > 0 ? `<div class="mut">최근 3달 한 달 평균 ${Math.round(perMonth * 10) / 10}잔 마셨어요. 이 속도면 남은 술은 약 ${Math.max(1, Math.round(leftGl / perMonth))}달 치예요.</div>` : ''}</div>
+    <h3>달마다 마신 잔</h3>${bars(byMonth, '잔')}
+    <h3>분류</h3>${bars(countBy(live, b => b.type))}
+    <h3>지역</h3>${bars(countBy(live, b => b.region).slice(0, 8))}
+    ${opened.length ? `<h3>연 지 얼마나 됐나</h3>${bars(opened)}` : ''}
+    <h3>보관 위치 <span class="mut">(누르면 그 위치 병만 보여요)</span></h3>${locs.length ? bars(locs.map(([k, n]) => [k, n, k]), '', 'boardLoc') : ''}${noLoc ? `<div class="mut">위치를 안 정한 병 ${noLoc}개 · 바틀 화면의 📍에서 한 번에 골라요</div>` : ''}
+    <div class="mut" style="margin-top:8px">${[ages.length && `평균 숙성 ${Math.round(avg(ages.map(b => b.age)))}년 (${ages.length}병 기준)`, peat && `피트 위스키 ${peat}병`, live.filter(b => b.cs).length && `캐스크 스트렝스 ${live.filter(b => b.cs).length}병`, shares.length && `나눔 ${sharePeople}명에게 ${shareMl}ml`].filter(Boolean).join(' · ')}</div>`);
+}
+function boardLoc(l) {
+  $('#exd').close(); document.querySelector('[data-tab=bottles]').click();
+  $('#bq').value = l; $('#bs').value = ''; render();
+}
+
+// 4) 나눔·소분: 누구에게 몇 ml, 소분한 작은 병은 내 바틀로 따로
+let shareCtx = null, shareUndo = null;
+function recentPeople() {
+  const n = {};
+  for (const d of [...db.days].sort((a, c) => c.date.localeCompare(a.date)).slice(0, 60))
+    for (const p of String(d.people || '').split(/[,，、]/).map(s => s.trim())) if (p && p !== '혼자') n[p] = (n[p] || 0) + 1;
+  for (const b of db.bottles) for (const s of b.shares || []) if (s.to) n[s.to] = (n[s.to] || 0) + 3;
+  return Object.entries(n).sort((a, c) => c[1] - a[1]).map(([p]) => p).slice(0, 8);
+}
+function openShare(id, kind = 'share') {
+  const b = bottle(id); if (!b || !(b.level > 0)) return;
+  const left = Math.round(leftMlOf(b));
+  shareCtx = {id, kind, to: '', date: today(), child: true, ml: kind === 'decant' ? (left <= 375 ? left : 200) : Math.min(30, left)};
+  renderShare();
+}
+function shareGrab() {
+  const c = shareCtx; if (!c) return;
+  if ($('#shto')) c.to = $('#shto').value; if ($('#shml')) c.ml = $('#shml').value; if ($('#shdate')) c.date = $('#shdate').value || today();
+  if ($('#shchild')) c.child = $('#shchild').checked;
+}
+function shareSet(k, v) { shareGrab(); shareCtx[k] = v; if (k === 'kind') { const b = bottle(shareCtx.id), left = Math.round(leftMlOf(b)); shareCtx.ml = v === 'decant' ? (left <= 375 ? left : 200) : Math.min(30, left); } renderShare(); }
+function renderShare() {
+  const c = shareCtx, b = bottle(c.id), left = Math.round(leftMlOf(b));
+  const mls = [...new Set((c.kind === 'decant' ? [100, 200, Math.min(left, 375)] : [30, 50, 100, 200]).filter(v => v > 0 && v <= left).concat(left <= 375 ? [left] : []))].sort((a, x) => a - x);
+  openEx('🍶 ' + esc(b.name), `
+    <div class="mut">지금 약 ${left}ml 남았어요</div>
+    <div class="qc"><button type="button" class="chip ${c.kind === 'share' ? 'on' : ''}" onclick="shareSet('kind', 'share')">🎁 나눔 (다른 사람에게)</button><button type="button" class="chip ${c.kind === 'decant' ? 'on' : ''}" onclick="shareSet('kind', 'decant')">🍶 소분 (내 작은 병)</button></div>
+    ${c.kind === 'share' ? `<label>누구에게<input id="shto" value="${esc(c.to)}" placeholder="이름"></label>
+      <div class="qc">${recentPeople().map(p => `<button type="button" class="chip ${c.to === p ? 'on' : ''}" data-p="${esc(p)}" onclick="shareSet('to', this.dataset.p)">${esc(p)}</button>`).join('')}</div>`
+      : `<label class="inline"><input type="checkbox" id="shchild" ${c.child ? 'checked' : ''}> 작은 병을 내 바틀에 따로 넣기 (남은 양을 따로 세요)</label>`}
+    <label>얼마나 (ml)<input id="shml" type="number" inputmode="numeric" min="1" max="${left}" value="${esc(c.ml)}"></label>
+    <div class="qc">${mls.map(v => `<button type="button" class="chip ${+c.ml === v ? 'on' : ''}" onclick="shareSet('ml', ${v})">${v}ml${v === left ? ' (전부)' : ''}</button>`).join('')}</div>
+    <label>날짜<input id="shdate" type="date" value="${esc(c.date)}"></label>
+    <div id="shmsg" class="mut"></div>`,
+    `<button type="button" class="main" onclick="shareSave()">기록하기</button>`);
+}
+function shareSave() {
+  shareGrab();
+  const c = shareCtx, b = bottle(c?.id); if (!b) return;
+  const left = Math.round(leftMlOf(b)), ml = Math.min(left, Math.round(+c.ml));
+  if (!(ml > 0)) { $('#shmsg').textContent = '몇 ml인지 넣어 주세요.'; return; }
+  const to = String(c.to || '').trim();
+  if (c.kind === 'share' && !to) { $('#shmsg').textContent = '누구에게 줬는지 넣어 주세요.'; return; }
+  const before = {leftMl: b.leftMl, level: b.level, openDate: b.openDate, shares: b.shares}, n = db.bottles.length;
+  const s = {id: uid(), kind: c.kind, to: c.kind === 'share' ? to : '', ml, date: c.date || today(), at: Date.now()};
+  pourFrom(b, ml); if (!b.openDate) b.openDate = s.date;
+  b.shares = [...(b.shares || []), s];
+  if (c.kind === 'decant' && c.child) {
+    const ch = {...b, id: uid(), name: b.name + ' · 소분', volume: ml, level: 100, leftMl: ml, levelAt: Date.now(), levelEst: false, openDate: s.date, photo: '', price: null, marketPrice: null, marketEst: false, marketSrc: null,
+      buyDate: '', shop: '', note: `${b.name}에서 ${ml}ml 소분 (${s.date})`, parent: b.id, hist: [], shares: []};
+    delete ch.emptyDate; delete ch.rebuy;
+    s.child = ch.id; db.bottles.push(ch);
+  }
+  if (!persist()) { Object.assign(b, before); db.bottles.length = n; alert('저장 공간이 부족해 기록하지 못했어요.'); return; }
+  $('#exd').close(); render();
+  if ($('#dd').open) showBottle(b.id);
+}
+function shareRemove(bid, sid) {
+  const b = bottle(bid), s = b?.shares?.find(x => x.id === sid); if (!s) return;
+  const counted = !b.levelAt || s.at > b.levelAt, before = {leftMl: b.leftMl, level: b.level, shares: b.shares}, list = db.bottles;
+  if (counted) pourFrom(b, -s.ml);
+  b.shares = b.shares.filter(x => x !== s);
+  const ch = s.child && bottle(s.child), dropCh = ch && !db.logs.some(l => l.bottleId === ch.id) && !(ch.shares || []).length ? ch : null;
+  if (dropCh) db.bottles = db.bottles.filter(x => x !== dropCh);
+  if (!persist()) { Object.assign(b, before); db.bottles = list; alert('저장 공간이 부족해 지우지 못했어요.'); return; }
+  shareUndo = {bid, s, counted, ch: dropCh};
+  render(); openShares();
+}
+function shareRestore() {
+  const u = shareUndo, b = u && bottle(u.bid); if (!b) return;
+  const before = {leftMl: b.leftMl, level: b.level, shares: b.shares}, n = db.bottles.length;
+  b.shares = [...(b.shares || []), u.s]; if (u.counted) pourFrom(b, u.s.ml);
+  if (u.ch) db.bottles.push(u.ch);
+  if (!persist()) { Object.assign(b, before); db.bottles.length = n; alert('저장 공간이 부족해 되돌리지 못했어요.'); return; }
+  shareUndo = null; render(); openShares();
+}
+function openShares() {
+  const all = db.bottles.flatMap(b => (b.shares || []).map(s => ({...s, b}))).sort((a, c) => c.date.localeCompare(a.date) || c.at - a.at);
+  const row = x => `<div class="top srow"><span>${x.date} · ${esc(x.b.name)} <b>${x.ml}ml</b></span><button type="button" class="sub" onclick="shareRemove('${x.b.id}', '${x.id}')">지우기</button></div>`;
+  const groups = Object.entries(all.filter(x => x.kind === 'share').reduce((a, x) => ((a[x.to] ||= []).push(x), a), {}));
+  const dec = all.filter(x => x.kind === 'decant'), live = db.bottles.filter(b => b.level > 0);
+  openEx('🍶 나눔·소분', `
+    ${shareUndo ? `<div class="card warn top"><span>${shareUndo.s.kind === 'share' ? esc(shareUndo.s.to) + '에게 준 ' : '소분 '}${shareUndo.s.ml}ml 기록을 지웠어요</span><button type="button" onclick="shareRestore()">되돌리기</button></div>` : ''}
+    ${!all.length ? '<p class="mut">아직 나눔·소분 기록이 없어요. 아래에서 병을 고르거나 바틀 화면의 🍶 버튼으로 남겨요. 준 만큼 병에서 빠져요.</p>' : ''}
+    ${groups.length ? '<h3>🎁 누구에게 얼마나</h3>' + groups.map(([p, xs]) => `<details><summary><b>${esc(p)}</b> <span class="mut">${xs.length}번 · ${xs.reduce((a, x) => a + x.ml, 0)}ml</span></summary>${xs.map(row).join('')}</details>`).join('') : ''}
+    ${dec.length ? `<h3>🍶 소분 (내 작은 병)</h3>${dec.map(row).join('')}` : ''}`,
+    live.length ? `<select id="shpick" aria-label="어느 병에서" style="flex:1;min-height:48px">${live.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select><button type="button" class="main" style="flex:0 0 auto" onclick="openShare($('#shpick').value)">+ 기록</button>` : '');
+}
+
+// 5) 병 이력
+function histItems(b, ls) {
+  const it = [], add = (date, at, t) => date && it.push({date, at, t});
+  add(b.buyDate, 0, `🛒 구입${b.shop ? ' · ' + esc(b.shop) : ''}`);
+  add(b.openDate, 1, '🍾 개봉');
+  if (b.parent) add(b.openDate, 1.5, `🍶 ${esc(bottle(b.parent)?.name || '원래 병')}에서 소분해 옴`);
+  for (const h of b.hist || []) {
+    if (h.kind === 'add') add(h.date, h.at, '➕ 앱에 등록');
+    else if (h.kind === 'level') add(h.date, h.at, `📏 잔량 ${h.from ?? '?'}% → ${h.level}%${h.est ? ' (사진으로 어림)' : ''}`);
+    else if (h.kind === 'empty') add(h.date, h.at, '🫙 다 마셔서 빈 병');
+    else if (h.kind === 'refill') add(h.date, h.at, `↩️ 빈 병 표시를 풀고 ${h.level}%`);
+  }
+  for (const l of ls) add(l.date, l.pouredAt || 2, `🥃 ${l.glasses ?? 1}잔${l.poured > 0 ? ` (−${l.poured}ml)` : ''}${l.score != null ? ' · ' + l.score + '점' : ''}`);
+  for (const s of b.shares || []) add(s.date, s.at, s.kind === 'decant' ? `🍶 작은 병에 소분 ${s.ml}ml` : `🎁 ${esc(s.to)}에게 ${s.ml}ml`);
+  if (b.emptyDate && !(b.hist || []).some(h => h.kind === 'empty')) add(b.emptyDate, 9e15, '🫙 빈 병');
+  return it.sort((a, c) => c.date.localeCompare(a.date) || c.at - a.at);
+}
+function histCard(b, ls) {
+  const it = histItems(b, ls); if (!it.length) return '';
+  return `<details class="card hist"><summary><b>📜 병 이력</b> <span class="mut">${it.length}건</span></summary><div class="tl" style="margin-top:8px">${it.map(x => `<div><span class="mut">${x.date}</span> ${x.t}</div>`).join('')}</div></details>`;
+}
+
+// 6) 빈 병 갤러리: 다 마신 병을 모아 보고, 또 살지 표시 (또 살 병은 위시리스트에도)
+let emptyFilter = '', emptyMsg = '';
+function emptyInfo(b) {
+  const ls = db.logs.filter(l => l.bottleId === b.id), sc = ls.filter(l => l.score != null);
+  const end = b.emptyDate || ls.map(l => l.date).sort().at(-1) || '';
+  return {b, n: ls.reduce((a, l) => a + (+l.glasses || 0), 0), sc: sc.length ? Math.round(avg(sc.map(l => l.score))) : null, end, life: b.openDate && end && end >= b.openDate ? days(b.openDate, end) : null};
+}
+function rebuyBtns(b) {
+  return `<button type="button" class="${b.rebuy === true ? '' : 'fbtn'}" onclick="setRebuy('${b.id}', true)">🔁 또 살래요</button><button type="button" class="${b.rebuy === false ? '' : 'fbtn'}" onclick="setRebuy('${b.id}', false)">✋ 이걸로 충분</button>`;
+}
+function openEmpty(f = emptyFilter) {
+  emptyFilter = f;
+  const all = db.bottles.filter(b => b.level === 0).map(emptyInfo).sort((a, c) => c.end.localeCompare(a.end));
+  const list = all.filter(x => !f || (f === 'yes' ? x.b.rebuy === true : x.b.rebuy == null));
+  const chip = (v, t, n) => `<button type="button" class="chip ${f === v ? 'on' : ''}" onclick="openEmpty('${v}')">${t} ${n}</button>`;
+  openEx('🫙 빈 병 갤러리', !all.length ? '<p class="mut">아직 다 마신 병이 없어요. 잔량이 0이 되면 여기로 모여요.</p>' : `
+    <div class="qc">${chip('', '전체', all.length)}${chip('yes', '🔁 또 살 병', all.filter(x => x.b.rebuy === true).length)}${chip('none', '아직 안 정함', all.filter(x => x.b.rebuy == null).length)}</div>
+    ${emptyMsg ? `<div class="mut">${emptyMsg}</div>` : ''}
+    <div class="egal">${list.map(x => `<div class="eg">
+      <div class="click" onclick="showBottle('${x.b.id}')">${/^data:image\//.test(x.b.photo || '') ? `<img src="${esc(x.b.photo)}" alt="">` : '<div class="ph0">🫙</div>'}
+      <b>${esc(x.b.name)}</b></div>
+      <div class="mut">${[x.n && `${Math.round(x.n * 10) / 10}잔`, x.sc != null && `평균 ${x.sc}점`, x.life != null && `개봉부터 ${x.life}일`, x.end && x.end + ' 비움'].filter(Boolean).join(' · ') || '기록 없음'}</div>
+      <div class="row">${rebuyBtns(x.b)}</div></div>`).join('') || '<p class="mut">여기에 해당하는 병이 없어요.</p>'}</div>`);
+  emptyMsg = '';
+}
+function setRebuy(id, v) {
+  const b = bottle(id); if (!b) return;
+  const prev = b.rebuy, wn = db.wish.length;
+  if (b.rebuy === v) delete b.rebuy; else b.rebuy = v;
+  let added = false;
+  if (b.rebuy === true && !db.wish.some(w => nameKeys(w.name).some(k => nameKeys(b.name).includes(k)))) {
+    db.wish.push({id: uid(), name: b.name.replace(/ · 소분$/, ''), target: null, ml: +b.volume > 0 ? +b.volume : null, seen: null, cur: 'KRW', seenDate: '', where: '', note: '빈 병 갤러리에서 또 살래요'}); added = true;
+  }
+  if (!persist()) { prev === undefined ? delete b.rebuy : b.rebuy = prev; db.wish.length = wn; alert('저장 공간이 부족해 바꾸지 못했어요.'); return; }
+  render();
+  if ($('#exd').open) { emptyMsg = added ? `${esc(b.name)}을(를) 쇼핑 탭 위시리스트에도 넣었어요.` : ''; openEmpty(); }
+  if ($('#dd').open) showBottle(id);
+}
+
+// 7) 백업: 알림 + 공유 창(드라이브·나에게 보내기)으로 보내기 + 이 기기 안 자동 사본(최근 7일)
+const BK_AT = KEY + '-bkat', BK_EVERY = KEY + '-bkevery', BK_SNOOZE = KEY + '-bksnooze';
+const bkEvery = () => { const v = localStorage.getItem(BK_EVERY); return v == null || v === '' ? 14 : +v; };
+const addDays = (s, n) => new Date(new Date(s).getTime() + n * 864e5).toISOString().slice(0, 10);
+function backupDue() {
+  const e = bkEvery(); if (!e || !(db.bottles.length || db.logs.length)) return 0;
+  const sn = localStorage.getItem(BK_SNOOZE); if (sn && sn > today()) return 0;
+  const at = localStorage.getItem(BK_AT), d = at ? days(at, today()) : -1;
+  return d < 0 || d >= e ? d : 0;
+}
+function backupCard() {
+  const d = backupDue(); if (!d) return '';
+  return `<div class="card bk"><div>💾 ${d < 0 ? '아직 백업한 적이 없어요' : `마지막 백업이 ${d}일 전이에요`}. 폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라질 수 있어요.</div>
+    <div class="row" style="margin-top:8px"><button type="button" onclick="backupNow()">💾 지금 백업</button><button type="button" class="sub" onclick="snoozeBackup()">3일 뒤에</button></div></div>`;
+}
+function snoozeBackup() { localStorage.setItem(BK_SNOOZE, addDays(today(), 3)); render(); }
+async function backupJSON() {
+  const ids = db.days.flatMap(d => d.photos || []), photos = {};
+  let miss = 0;
+  if (ids.length) try { for (const id of ids) { const u = await photoGet(id); u ? photos[id] = u : miss++; } } catch { miss = ids.length; }
+  return {text: JSON.stringify(ids.length ? {...db, photos} : db, null, 1), miss};
+}
+function markBackup() { localStorage.setItem(BK_AT, today()); localStorage.removeItem(BK_SNOOZE); renderBackup(); render(); }
+async function backupNow() {
+  const {text, miss} = await backupJSON(), name = `whisky-diary-${today()}.json`;
+  const tryShare = async f => {
+    if (!navigator.canShare?.({files: [f]})) return 'no';
+    try { await navigator.share({files: [f], title: '위스키 다이어리 백업'}); return 'ok'; } catch (e) { return e?.name === 'AbortError' ? 'abort' : 'fail'; }
+  };
+  let r = await tryShare(new File([text], name, {type: 'application/json'}));
+  if (r === 'no') r = await tryShare(new File([text], name.replace(/\.json$/, '.txt'), {type: 'text/plain'}));
+  if (r === 'abort') return;
+  if (r !== 'ok') download(text, name, 'application/json');
+  markBackup();
+  $('#bkmsg') && ($('#bkmsg').textContent = r === 'ok' ? '보냈어요. 드라이브나 나에게 보내기에 저장됐는지 한 번 확인해 주세요.' : '백업 파일을 내려받았어요.');
+  if (miss) alert(`다이어리 사진 ${miss}장은 이 기기에서 찾지 못해 백업에 넣지 못했어요. 나머지 기록은 모두 들어갔어요.`);
+}
+function renderBackup() {
+  if (!$('#bkevery')) return;
+  $('#bkevery').value = String(bkEvery());
+  const at = localStorage.getItem(BK_AT);
+  $('#bklast').textContent = at ? `마지막 백업 ${at} (${days(at, today())}일 전)` : '아직 백업한 적이 없어요.';
+}
+function saveBkEvery() { localStorage.setItem(BK_EVERY, $('#bkevery').value); renderBackup(); render(); }
+// 이 기기 안 자동 사본: 하루 한 번, 그날 처음 열 때의 기록을 따로 저장 (브라우저 데이터를 지우면 같이 사라짐)
+const SNAP_DB = 'whisky-diary-snap', SNAP_KEEP = 7;
+let snapP = null;
+function snapDb() {
+  return snapP ||= new Promise((res, rej) => {
+    const r = indexedDB.open(SNAP_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('s');
+    r.onsuccess = () => res(r.result); r.onerror = () => { snapP = null; rej(r.error); };
+  });
+}
+async function snapTx(mode, fn) {
+  const d = await snapDb();
+  return new Promise((res, rej) => { const t = d.transaction('s', mode), req = fn(t.objectStore('s')); t.oncomplete = () => res(req?.result); t.onerror = () => rej(t.error); });
+}
+async function snapKeys() { return ((await snapTx('readonly', s => s.getAllKeys())) || []).map(String).sort(); }
+async function snapDaily() {
+  if (!window.indexedDB || !(db.bottles.length || db.logs.length)) return;
+  try {
+    const keys = await snapKeys();
+    if (keys.some(k => k.startsWith(today()))) return;
+    const cur = localStorage.getItem(KEY); if (!cur) return;
+    await snapTx('readwrite', s => { s.put(cur, today()); for (const k of keys.slice(0, Math.max(0, keys.length + 1 - SNAP_KEEP))) s.delete(k); });
+  } catch {}
+}
+async function renderSnaps() {
+  const el = $('#snaps'); if (!el) return;
+  try {
+    const keys = (await snapKeys()).reverse();
+    if (!keys.length) { el.innerHTML = '<p class="mut">아직 사본이 없어요. 내일 앱을 열면 하나 생겨요.</p>'; return; }
+    const rows = [];
+    for (const k of keys) { let n = ''; try { const d = JSON.parse(await snapTx('readonly', s => s.get(k))); n = `바틀 ${d.bottles.length} · 시음 ${d.logs.length}`; } catch {} rows.push(`<div class="top srow"><span>${esc(k)} <span class="mut">${n}</span></span><button type="button" class="sub" data-k="${esc(k)}" onclick="snapRestore(this.dataset.k)">이때로 되돌리기</button></div>`); }
+    el.innerHTML = rows.join('');
+  } catch { el.innerHTML = '<p class="mut">이 브라우저에서는 자동 사본을 쓸 수 없어요.</p>'; }
+}
+async function snapRestore(k) {
+  let v; try { v = await snapTx('readonly', s => s.get(k)); const d = JSON.parse(v); if (!Array.isArray(d.bottles) || !Array.isArray(d.logs)) throw 0; } catch { alert('이 사본을 읽지 못했어요. 지금 기록은 그대로예요.'); return; }
+  if (!confirm(`${k} 상태로 되돌릴까요? 지금 기록도 사본으로 남겨 둬서 다시 돌아올 수 있어요.`)) return;
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' ');
+  try { await snapTx('readwrite', s => s.put(localStorage.getItem(KEY), `${now} 되돌리기 전`)); } catch { alert('지금 기록을 사본으로 남기지 못해 되돌리지 않았어요.'); return; }
+  try { localStorage.setItem(KEY, v); } catch { alert('저장 공간이 부족해 되돌리지 못했어요. 지금 기록은 그대로예요.'); return; }
+  location.reload();
+}
+
+// 8) 바코드: 한 번만 어떤 위스키인지 연결하면 다음부터 바로 찾음 (연결은 백업에 같이 들어감)
+let bcCode = '';
+function openBarcode() { bcCode = ''; renderBarcode(); }
+function renderBarcode(res = '') {
+  const linked = Object.entries(db.codes || {});
+  openEx('🔢 바코드로 찾기', `
+    <div class="row"><button type="button" onclick="$('#bccam').click()">📷 바코드 찍기</button><button type="button" class="fbtn" onclick="$('#bcpic').click()">🖼 앨범에서</button></div>
+    <div class="mut">${'BarcodeDetector' in window ? '병이나 상자의 바코드를 가까이, 밝게 찍어 주세요.' : '이 브라우저는 사진에서 바코드를 읽지 못해요 (아이폰 사파리 등). 바코드 아래 숫자를 적어 주세요.'}</div>
+    <label>바코드 숫자<input id="bcnum" inputmode="numeric" value="${esc(bcCode)}" placeholder="8801234567890" enterkeyhint="search" onkeydown="if (event.key === 'Enter') bcLookup(this.value)"></label>
+    <div id="bcres">${res}</div>
+    ${linked.length ? `<details><summary class="mut">연결해 둔 바코드 ${linked.length}개</summary>${linked.map(([c, n]) => `<div class="top srow"><span>${esc(n)} <span class="mut">${esc(c)}</span></span><button type="button" class="sub" onclick="bcUnlink('${esc(c)}')">연결 끊기</button></div>`).join('')}</details>` : ''}`,
+    `<button type="button" class="main" onclick="bcLookup($('#bcnum').value)">찾기</button>`);
+}
+function bcResult(name) {
+  const mine = db.bottles.filter(b => nameKeys(b.name).some(k => nameKeys(name).includes(k))), ci = CATALOG.findIndex(c => c.name === name);
+  return `<div class="card"><div>✅ <b>${esc(name)}</b></div>
+    ${mine.map(b => `<div class="top srow"><span>${esc(b.name)} <span class="mut">${status(b)}${b.location ? ' · 📍' + esc(b.location) : ''}</span></span><span><button type="button" class="fbtn" onclick="$('#exd').close(); showBottle('${b.id}')">보기</button>${b.level > 0 ? ` <button type="button" class="fbtn" onclick="$('#exd').close(); openDay(null, null, '${b.id}')">📔</button>` : ''}</span></div>`).join('')}
+    <div class="row" style="margin-top:6px"><button type="button" onclick="bcNewBottle()">+ 새 병으로 등록</button>${ci >= 0 ? `<button type="button" class="fbtn" onclick="$('#exd').close(); openCatalog(${ci})">정보 보기</button>` : ''}</div></div>`;
+}
+function bcLookup(raw) {
+  const code = String(raw || '').replace(/\D/g, '');
+  if (code.length < 6) { renderBarcode('<p class="mut">바코드 숫자를 6자리 넘게 넣어 주세요.</p>'); return; }
+  bcCode = code;
+  const name = db.codes?.[code];
+  if (name) { renderBarcode(bcResult(name)); return; }
+  const mine = [...new Set(db.bottles.filter(b => !Object.values(db.codes || {}).includes(b.name)).map(b => b.name))].slice(-8).reverse();
+  renderBarcode(`<div class="card"><div>처음 보는 바코드예요. 어떤 위스키인지 한 번만 알려 주세요. 다음부터는 바로 찾아요.</div>
+    ${mine.length ? `<div class="qc" style="margin-top:6px">${mine.map(n => `<button type="button" class="chip" data-n="${esc(n)}" onclick="bcLink(this.dataset.n)">${esc(n)}</button>`).join('')}</div>` : ''}
+    <label>위스키 이름<input id="bcname" list="cat" placeholder="목록에서 고르거나 직접"></label>
+    <button type="button" onclick="bcLink($('#bcname').value)">이 위스키로 연결</button></div>`);
+}
+function bcLink(name) {
+  name = String(name || '').trim(); if (!name || !bcCode) return;
+  db.codes ||= {};
+  db.codes[bcCode] = name;
+  if (!persist()) { delete db.codes[bcCode]; alert('저장 공간이 부족해 연결하지 못했어요.'); return; }
+  renderBarcode(bcResult(name));
+}
+function bcUnlink(code) { const prev = db.codes?.[code]; if (prev == null) return; delete db.codes[code]; if (!persist()) { db.codes[code] = prev; return; } renderBarcode(); }
+function bcNewBottle() {
+  const name = db.codes?.[bcCode]; $('#exd').close(); openBottleForm();
+  if (!name) return;
+  const f = $('#bf'), c = cat(name); f.name.value = name; if (c) fillFromCatalog(c);
+}
+async function bcDecode(file) {
+  if (!('BarcodeDetector' in window)) throw new Error('이 브라우저는 사진에서 바코드를 못 읽어요. 바코드 아래 숫자를 적어 주세요.');
+  const want = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'];
+  let sup = want; try { sup = await BarcodeDetector.getSupportedFormats(); } catch {}
+  const fm = want.filter(f => sup.includes(f)), det = fm.length ? new BarcodeDetector({formats: fm}) : new BarcodeDetector();
+  const bmp = await createImageBitmap(file), r = await det.detect(bmp); bmp.close?.();
+  const v = (r || []).map(x => String(x.rawValue || '').replace(/\D/g, '')).find(x => x.length >= 6);
+  if (!v) throw new Error('사진에서 바코드를 찾지 못했어요. 바코드만 크게, 흔들리지 않게 다시 찍거나 숫자를 적어 주세요.');
+  return v;
+}
+$('#bccam').onchange = $('#bcpic').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  $('#bcres') && ($('#bcres').innerHTML = '<p class="mut">바코드 읽는 중…</p>');
+  try { bcLookup(await bcDecode(file)); } catch (err) { renderBarcode(`<p class="mut">${esc(err.message)}</p>`); }
+};
 
 // 바틀 화면에서 잔량만 바로 바꾸기 (직접 누르면 "사진으로 어림" 표시는 지움)
 function setLevel(id, level, est = false) {
@@ -2747,6 +3160,7 @@ $('#exp').onclick = async () => {
   let miss = 0;
   if (ids.length) try { for (const id of ids) { const u = await photoGet(id); u ? photos[id] = u : miss++; } } catch { miss = ids.length; }
   download(JSON.stringify(ids.length ? {...db, photos} : db, null, 1), `whisky-diary-${today()}.json`, 'application/json');
+  markBackup(); renderBackup();
   if (miss) alert(`다이어리 사진 ${miss}장은 이 기기에서 찾지 못해 백업에 넣지 못했어요. 나머지 기록은 모두 들어갔어요.`);
 };
 function exportCSV(kind) {
@@ -2794,8 +3208,9 @@ $('#merge').onchange = async e => {
 
 // ── 화면 그리기 ──
 function render() {
-  const care = db.bottles.filter(needsCare);
-  $('#alerts').innerHTML = care.map(b => `<div class="card warn click" onclick="showBottle('${b.id}')">⚠️ <b>${esc(b.name)}</b> ${needsCare(b)}</div>`).join('');
+  const soon = soonList().filter(x => needsCare(x.b)).slice(0, 3);
+  $('#alerts').innerHTML = backupCard() + (soon.length ? `<div class="card warn click soonbar" onclick="openSoon()">🕒 <b>먼저 마시면 좋은 병</b> ${soon.map(x => esc(x.b.name)).join(' · ')} ›</div>` : '');
+  $('#locs').innerHTML = locList().map(l => `<option value="${esc(l)}">`).join('');
 
   const live = db.bottles.filter(b => b.level > 0);
   const count = key => Object.entries(live.reduce((a, b) => (b[key] && (a[b[key]] = (a[b[key]] || 0) + 1), a), {}))
@@ -2809,7 +3224,7 @@ function render() {
       <div>${count('type')}</div><div>${count('region')}</div><div class="mut">왼쪽 차트: 내 라인업의 평균 풍미</div></div></div>`;
 
   const q = $('#bq').value.trim(), t = $('#bt').value, st = $('#bs').value;
-  const list = db.bottles.filter(b => (!q || [b.name, b.distillery, b.region, b.cask].join(' ').includes(q)) && (!t || b.type === t) &&
+  const list = db.bottles.filter(b => (!q || [b.name, b.distillery, b.region, b.cask, b.location].join(' ').includes(q)) && (!t || b.type === t) &&
     (!st || (st === 'empty' ? b.level === 0 : b.level > 0 && (st === 'open') === !!b.openDate)));
   $('#blist').innerHTML = list.map(b => { const v = valueOf(b); return `<div class="lrow" onclick="showBottle('${b.id}')">${thumb(b)}<div class="l">
     <div class="nm">${esc(b.name)}</div>
@@ -2826,6 +3241,7 @@ function render() {
 renderCatalog();
 render();
 importVault(false);
+renderBackup(); snapDaily();
 
 // ── 앱으로 설치 (PWA) ──
 let installEvt = null;
