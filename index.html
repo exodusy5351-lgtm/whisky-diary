@@ -81,6 +81,7 @@ svg text{fill:var(--mut);font-size:10px}
 .qc{margin-top:-4px}.qc:empty{display:none}.qc .chip{padding:3px 10px;font-size:.8em}
 .drink .chip{padding:6px 10px;font-size:.82em;min-height:36px}.drink .gl .chip,.drink .sc .chip,.qc .chip{min-height:40px;padding:8px 12px}
 #dayd{padding-bottom:0}#dayd .dday{width:auto;flex:1;max-width:170px}
+.pair .psrc{margin:6px 0;line-height:1.45}.pair .psrc .mut{font-size:.85em}.pair a{color:var(--acc)}
 .dock{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:4px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .dock button{min-height:48px;min-width:52px;font-size:1.1em}.dock .main{flex:1;font-size:1em}
 #fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;min-height:52px;padding:0 18px;border-radius:26px;box-shadow:0 4px 16px #0008;font-size:1em}
@@ -399,6 +400,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <button type="button" id="bulksave" class="wide" onclick="bulkSave()" disabled>저장할 병이 없어요</button>
 </div></dialog>
 <dialog id="dd" class="sheet"></dialog>
+<dialog id="paird" class="sheet"><div style="display:grid;gap:10px">
+  <div class="top"><h2>🍽 오늘 안주로 고르기</h2></div>
+  <div id="pchips" class="qc"></div>
+  <div id="pres"></div>
+  <div class="dock"><input id="pfood" placeholder="안주 직접 쓰기 (예: 곱창)" enterkeyhint="search" style="flex:1;min-height:48px"><button type="button" class="main" style="flex:0 0 auto" onclick="runPair()">찾기</button><button type="button" class="sub" onclick="$('#paird').close()">닫기</button></div>
+</div></dialog>
 <dialog id="dayd" class="sheet"><form id="dayf">
   <div class="top"><h2>하루 기록</h2><input name="date" type="date" required class="dday" aria-label="날짜"><button type="button" class="sub" onclick="$('#dayd').close()">닫기</button></div>
   <input type="hidden" name="id">
@@ -450,6 +457,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <input type="file" id="lvpic" accept="image/*" hidden>
 
 <script src="catalog.js"></script>
+<script src="pairing.js"></script>
 <script>
 const KEY = 'whisky-diary';
 const TAGS = ['피트','스모키','셰리','과일','꽃','바닐라','꿀','스파이시','오크','초콜릿'];
@@ -856,6 +864,7 @@ function showBottle(id) {
       <div class="flex">${LEVELS.map(l => `<button type="button" class="${b.level === l ? '' : 'sub'}" onclick="setLevel('${b.id}',${l})">${l ? l + '%' : '빈 병'}</button>`).join('')}</div>
       <div class="flex"><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvcam')">📷 찍어서 잔량 어림</button><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvpic')">🖼 앨범 사진으로</button></div>
       <div id="lvmsg" class="mut"></div></div>
+    ${pairCard(pairInfo(b), b.id)}
     ${chart}
     <div class="row"><button onclick="openDay(null,null,'${b.id}')">📔 오늘 기록에 넣기</button><button class="sub" onclick="openLogForm(null,'${b.id}')">자세히 기록</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
     <h2>에어링 타임라인 (${ls.length})</h2>
@@ -864,6 +873,117 @@ function showBottle(id) {
       <div class="mut">${esc(l.method)} · ${l.glasses}잔${l.pairing ? ' · 🍽 ' + esc(l.pairing) : ''}</div>
       <div class="flex">${l.flavor ? radar([{v: vec(l.flavor), color: 'var(--acc)'}], 120) : ''}<div>${notes(l)}</div></div></div>`).join('') || '<p class="mut">아직 시음 기록이 없어요.</p>'}</div>`;
   $('#dd').showModal();
+}
+// ── 안주 페어링 ── (데이터는 pairing.js)
+const pairNorm = s => normName(s).replace(/^더/, '');
+const pairInfo = b => ({...(cat(b.name) || {}), ...Object.fromEntries(Object.entries(b).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)))});
+function pairStyle(x) {
+  const tags = x.tags || [], wood = String(x.cask || '') + ' ' + (x.name || '');
+  const peat = tags.includes('피트') || tags.includes('스모키') || +x.ppm > 10;
+  const sherry = tags.includes('셰리') || /셰리|쉐리|올로로|PX|페드로/i.test(wood);
+  if (peat && sherry) return 'peatsherry';
+  if (peat) return 'peat';
+  if (sherry) return 'sherry';
+  if (/포트|와인|마데이라|소테른|마르살라|비노/.test(wood)) return 'wine';
+  if (x.type === '라이' || /라이 위스키|\s라이$/.test(x.name || '')) return 'rye';
+  if (x.type === '버번' || x.type === '테네시') return 'bourbon';
+  if (/일본/.test(x.region || '')) return 'japan';
+  return 'light';
+}
+function pairSources(x, style = pairStyle(x)) {
+  const n = pairNorm(x.name), out = [];
+  for (const s of PAIR_SRC) {
+    const ws = [...(s.w || []), ...(s.also || [])].map(pairNorm);
+    if (ws.some(w => n === w || (s.brand && n.startsWith(w)))) out.push({...s, level: 'bottle'});
+    else if (s.style && (s.style === style || (style === 'peatsherry' && /^(peat|sherry)$/.test(s.style)) || (s.style === 'blend' && /블렌디드/.test(x.type || '')))) out.push({...s, level: 'style'});
+  }
+  return out.sort((a, c) => (a.level === 'bottle' ? 0 : 1) - (c.level === 'bottle' ? 0 : 1));
+}
+const splitFoods = s => String(s || '').split(/[,，、\/\n]|\s(?:그리고|하고|랑)\s/).map(t => t.trim()).filter(t => t && t.length <= 30);
+function foodKinds(text) { const t = String(text || '').toLowerCase(); return FOOD_KINDS.filter(k => k.words.some(w => t.includes(w))); }
+// 내 기록에서 술 + 음식 조합 (점수 평균). bottleId를 주면 그 병만.
+function myPairings(bottleId) {
+  const m = new Map();
+  for (const l of db.logs) {
+    if (bottleId && l.bottleId !== bottleId) continue;
+    const day = l.dayId && db.days.find(d => d.id === l.dayId);
+    for (const f of new Set([...splitFoods(l.pairing), ...splitFoods(day?.food)])) {
+      const k = (l.bottleId || l.name) + '|' + f.toLowerCase();
+      const e = m.get(k) || {food: f, bottleId: l.bottleId, name: l.name, scores: [], n: 0, date: ''};
+      e.n++; if (l.score != null && l.score !== '' && !isNaN(+l.score)) e.scores.push(+l.score); if ((l.date || '') > e.date) e.date = l.date || '';
+      m.set(k, e);
+    }
+  }
+  return [...m.values()].map(e => ({...e, score: e.scores.length ? Math.round(e.scores.reduce((a, c) => a + c, 0) / e.scores.length) : null}))
+    .sort((a, c) => (c.score ?? 0) - (a.score ?? 0) || c.n - a.n);
+}
+const srcLine = s => `<div class="psrc"><b>${esc(s.food)}</b> · ${esc(s.note)}
+  <div class="mut">${esc(s.by)} · ${esc(s.media)}${s.date ? ' ' + esc(s.date) : ''}${s.level === 'style' ? ' · 같은 스타일 추천' : ''} · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a></div></div>`;
+function pairCard(x, bottleId) {
+  const st = pairStyle(x), src = pairSources(x, st), rules = PAIR_RULES[st] || [];
+  const mine = bottleId ? myPairings(bottleId).slice(0, 4) : [];
+  const shown = src.slice(0, 3), rest = src.slice(3);
+  const strong = x.cs || +x.abv >= 55;
+  return `<div class="card pair"><b>🍽 어울리는 안주</b>
+    ${mine.length ? `<div class="mut" style="margin-top:6px">내 기록</div><div>${mine.map(e => `<span class="chip">${esc(e.food)}${e.score != null ? ' · ' + e.score + '점' : ''}${e.n > 1 ? ' · ' + e.n + '번' : ''}</span>`).join('')}</div>` : ''}
+    ${src.length ? `<div class="mut" style="margin-top:6px">추천한 사람</div>${shown.map(srcLine).join('')}
+      ${rest.length ? `<details><summary class="mut">추천 ${rest.length}개 더 보기</summary>${rest.map(srcLine).join('')}</details>` : ''}` : ''}
+    <div class="mut" style="margin-top:6px">${PAIR_STYLE_NAME[st]} 스타일의 일반적인 조합</div>
+    ${rules.slice(0, 5).map(r => `<div class="psrc"><b>${esc(r.food)}</b> · ${esc(r.why)}</div>`).join('')}
+    ${strong ? '<div class="mut">도수가 높아 물을 몇 방울 넣거나 기름진 음식과 곁들이면 편해요.</div>' : ''}
+    ${src.length ? `<div class="mut" style="font-size:.8em;margin-top:4px">추천 출처는 ${PAIR_CHECKED}에 원문을 열어 확인했어요. 요약은 우리 말로 줄였어요.</div>` : ''}</div>`;
+}
+// 오늘 안주 → 내 병 추천
+const hasJong = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
+const josa = (w, a, b) => w + (hasJong(w) ? a : b); // 과/와, 이/가
+const FOOD_CHIPS = ['삼겹살', '회·초밥', '치킨', '굴', '치즈', '다크 초콜릿', '갈비찜', '제육볶음', '육포', '과일', '견과', '국물 요리'];
+function recommendFor(food) {
+  const kinds = foodKinds(food);
+  if (!kinds.length) return {kinds, list: []};
+  const t = String(food).toLowerCase(), words = kinds.flatMap(k => k.words).filter(w => t.includes(w));
+  const kset = new Set(kinds.map(k => k.k)), mine = myPairings();
+  let pool = db.bottles.filter(b => (b.level ?? 100) > 0 && b.openDate);
+  const sealed = !pool.length;
+  if (sealed) pool = db.bottles.filter(b => (b.level ?? 100) > 0);
+  const list = pool.map(b => {
+    const x = pairInfo(b), st = pairStyle(x);
+    let score = Math.max(...kinds.map(k => k.fit[st] || 0)), why = '';
+    const rule = (PAIR_RULES[st] || []).find(r => kset.has(r.kind));
+    why = rule ? `${rule.food}: ${rule.why} (일반적인 조합)` : `${PAIR_STYLE_NAME[st]} 스타일이라 ${josa(kinds[0].name, "과", "와")} 무난해요 (일반적인 조합)`;
+    // 같은 음식 이름이 나오면 강하게, 같은 종류만 겹치면 약하게
+    const srcs = pairSources(x, st), byWord = srcs.find(s => words.some(w => s.food.includes(w))), byKind = !byWord && srcs.find(s => s.level === 'bottle' && foodKinds(s.food).some(k => kset.has(k.k)));
+    const src = byWord || byKind;
+    if (src) { score += byWord ? (src.level === 'bottle' ? 2 : 1) : 0.5; if (byWord && (src.level === 'bottle' || !rule)) why = `${josa(src.by.replace(/\s*\(.*\)$/, ''), '이', '가')}${src.level === 'style' ? ' 이 스타일에' : ''} ${src.food}에 추천 (${src.media})`; }
+    const my = mine.filter(e => e.bottleId === b.id && e.score != null && (foodKinds(e.food).some(k => kset.has(k.k)) || e.food.includes(food))).sort((a, c) => c.score - a.score)[0];
+    if (my && my.score >= 85) { score += 2; why = `지난번 ${josa(my.food, '과', '와')} 함께 ${my.score}점이었어요`; }
+    else if (my && my.score < 70) score -= 1;
+    return {b, st, score, why};
+  }).filter(r => r.score >= 2).sort((a, c) => c.score - a.score || (a.b.level ?? 100) - (c.b.level ?? 100)).slice(0, 3);
+  return {kinds, list, sealed};
+}
+function openPair() {
+  $('#pchips').innerHTML = FOOD_CHIPS.map(f => `<button type="button" class="chip">${esc(f)}</button>`).join('');
+  $('#pfood').value = ''; $('#pres').innerHTML = '<p class="mut">안주를 누르거나 아래에 써 주세요. 가지고 있는 딴 병 중에서 골라 드려요.</p>';
+  $('#paird').showModal();
+}
+$('#pchips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; $('#pfood').value = c.textContent; runPair(); });
+$('#pfood').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runPair(); } });
+function runPair() {
+  const food = $('#pfood').value.trim();
+  if (!food) return;
+  const r = recommendFor(food), box = $('#pres');
+  if (!db.bottles.some(b => (b.level ?? 100) > 0)) { box.innerHTML = '<p class="mut">남은 병이 없어요. 내 바틀에 병을 먼저 넣어 주세요.</p>'; return; }
+  if (!r.kinds.length) { box.innerHTML = `<p class="mut">"${esc(food)}"는 아직 어떤 음식인지 몰라요. 고기 구이, 회, 치즈처럼 써 보시거나 위 안주를 눌러 주세요.</p>`; return; }
+  if (!r.list.length) { box.innerHTML = `<p class="mut">${esc(r.kinds.map(k => k.name).join(', '))}에 잘 맞는 병이 지금은 없어요.</p>`; return; }
+  box.innerHTML = `<div class="mut">${esc(r.kinds.map(k => k.name).join(', '))}에 어울리는 내 병${r.sealed ? ' (딴 병이 없어 안 딴 병에서 골랐어요)' : ''}</div>` +
+    r.list.map(({b, why}) => `<div class="card"><div class="top"><b>${esc(b.name)}</b><span class="mut">${b.level ?? 100}%</span></div>
+      <div class="mut">${esc(why)}</div>
+      <div class="row" style="margin-top:6px"><button type="button" onclick="pairToDay('${b.id}')">📔 이 술로 오늘 기록</button><button type="button" class="sub" onclick="$('#paird').close();showBottle('${b.id}')">자세히</button></div></div>`).join('');
+}
+function pairToDay(id) {
+  const food = $('#pfood').value.trim();
+  $('#paird').close(); openDay(null, null, id);
+  if (food) { const f = $('#dayf'); f.food.value = csvAdd(f.food.value, food.replace(/·/g, ', ')); renderQuickChips(); }
 }
 // 바틀 화면에서 잔량만 바로 바꾸기 (직접 누르면 "사진으로 어림" 표시는 지움)
 function setLevel(id, level, est = false) {
@@ -1026,6 +1146,7 @@ function renderDiary() {
   loadPhotos($('#llist'));
   const t = today(), todayDay = db.days.find(d => d.date === t), last = items[0];
   $('#todaycard').innerHTML = `<div class="card"><div class="top"><b>📔 위스키 다이어리</b><button type="button" onclick="openDay()">${todayDay ? '오늘 기록 이어 쓰기' : '오늘 기록 쓰기'}</button></div>
+    <button type="button" class="fbtn" style="width:100%;margin-top:8px;min-height:44px" onclick="openPair()">🍽 오늘 안주로 술 고르기</button>
     ${last ? `<div class="mut click" style="margin-top:6px" onclick="document.querySelector('[data-tab=logs]').click()">최근 ${dayLabel(last.date)} · ${esc(last.logs.map(l => l.name).slice(0, 3).join(', ') || last.day?.food || '기록')}${last.logs.length > 3 ? ` 외 ${last.logs.length - 3}` : ''} ›</div>` : ''}</div>`;
 }
 
@@ -2193,6 +2314,7 @@ function catalogCard(c, i) {
     <div class="mut">${specs.map(esc).join(' · ')}</div>
     <div>${c.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
     <div>${esc(c.desc)}</div>${noteLines(x)}
+    ${pairCard({...x, ...c})}
     ${priceLine(bestPrice(c.name), c.name)}${abroadLine(c.name)}
     ${wc ? `<div class="mut">🔎 ${esc(wc.date)} 웹 검색${wc.grounded ? '' : ' (출처 없음, 참고만)'}</div>${srcLinks(wc.sources)}` : c.src ? `<div class="src mut">정보 출처: ${[].concat(c.src).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</div>` : ''}
     ${lastSugg.name === c.name ? suggFrame(lastSugg.html) : ''}
