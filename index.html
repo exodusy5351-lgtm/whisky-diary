@@ -81,6 +81,10 @@ svg text{fill:var(--mut);font-size:10px}
 .qc{margin-top:-4px}.qc:empty{display:none}.qc .chip{padding:3px 10px;font-size:.8em}
 .drink .chip{padding:6px 10px;font-size:.82em;min-height:36px}.drink .gl .chip,.drink .sc .chip,.qc .chip{min-height:40px;padding:8px 12px}
 #dayd{padding-bottom:0}#dayd .dday{width:auto;flex:1;max-width:170px}
+.tools{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.tools button{flex:0 0 auto;min-height:44px}
+table.cmp{border-collapse:collapse;width:100%}table.cmp td,table.cmp th{padding:6px 8px;border-top:1px solid var(--line);text-align:left;font-size:.9em;vertical-align:top}
+#exd h3{margin:10px 0 4px;font-size:1em}#exd details summary{min-height:32px;cursor:pointer}
+.drink .dway summary,.drink .dmore summary{min-height:36px;display:flex;align-items:center;gap:6px}
 .pair .psrc{margin:6px 0;line-height:1.45}.pair .psrc .mut{font-size:.85em}.pair a{color:var(--acc)}
 .dock{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:4px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .dock button{min-height:48px;min-width:52px;font-size:1.1em}.dock .main{flex:1;font-size:1em}
@@ -138,6 +142,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <section id="logs">
     <button class="wide" onclick="openDay()">📔 오늘 기록 쓰기</button>
     <div id="stats" class="mut" style="margin:0 2px 4px"></div>
+    <div class="tools"><button class="fbtn" onclick="openTasteMap()">🗺 취향 지도</button><button class="fbtn" onclick="openCompare()">↔ 나란히 비교</button><button class="fbtn" onclick="openBlind()">🙈 블라인드</button><button class="fbtn" onclick="openDex()">📖 증류소 도감</button><button class="fbtn" onclick="nextBottles()">🧭 다음 병</button></div>
     <div id="llist"></div>
     <div id="taste" class="card"></div>
     <button class="sub wide" onclick="openLogForm()">+ 한 잔만 따로 자세히 기록 (향·맛·여운)</button>
@@ -159,6 +164,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <button>추천받기</button>
     </form>
     <div id="recs"></div>
+    <button class="fbtn wide" style="min-height:48px" onclick="nextBottles()">🧭 안 마셔 본 병 중에서 다음 병 고르기</button>
   </section>
 
   <section id="shop">
@@ -406,6 +412,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div id="pres"></div>
   <div class="dock"><input id="pfood" placeholder="안주 직접 쓰기 (예: 곱창)" enterkeyhint="search" style="flex:1;min-height:48px"><button type="button" class="main" style="flex:0 0 auto" onclick="runPair()">찾기</button><button type="button" class="sub" onclick="$('#paird').close()">닫기</button></div>
 </div></dialog>
+<dialog id="exd" class="sheet"><div id="exbody" style="display:grid;gap:8px"></div><div class="dock" id="exdock"></div></dialog>
 <dialog id="dayd" class="sheet"><form id="dayf">
   <div class="top"><h2>하루 기록</h2><input name="date" type="date" required class="dday" aria-label="날짜"><button type="button" class="sub" onclick="$('#dayd').close()">닫기</button></div>
   <input type="hidden" name="id">
@@ -865,8 +872,9 @@ function showBottle(id) {
       <div class="flex"><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvcam')">📷 찍어서 잔량 어림</button><button type="button" class="sub" onclick="levelByPhoto('${b.id}','lvpic')">🖼 앨범 사진으로</button></div>
       <div id="lvmsg" class="mut"></div></div>
     ${pairCard(pairInfo(b), b.id)}
+    ${openChange(b, ls)}
     ${chart}
-    <div class="row"><button onclick="openDay(null,null,'${b.id}')">📔 오늘 기록에 넣기</button><button class="sub" onclick="openLogForm(null,'${b.id}')">자세히 기록</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
+    <div class="row"><button onclick="openDay(null,null,'${b.id}')">📔 오늘 기록에 넣기</button><button class="sub" onclick="openLogForm(null,'${b.id}')">자세히 기록</button><button class="sub" onclick="openCompare(['b:${b.id}'])">↔ 비교</button><button class="sub" onclick="openBottleForm('${b.id}')">수정</button><button class="sub" onclick="delBottle('${b.id}')">삭제</button></div>
     <h2>에어링 타임라인 (${ls.length})</h2>
     <div class="tl">${ls.map(l => `<div class="card click" onclick="openLogForm('${l.id}')">
       <div class="top"><b>${l.date} <span class="mut">${air(b, l.date)}</span></b><span>${l.score ?? '-'}점</span></div>
@@ -985,6 +993,287 @@ function pairToDay(id) {
   $('#paird').close(); openDay(null, null, id);
   if (food) { const f = $('#dayf'); f.food.value = csvAdd(f.food.value, food.replace(/·/g, ', ')); renderQuickChips(); }
 }
+// ── 애호가 도구: 마시는 방식·잔, 취향 지도, 개봉 후 맛 변화, 나란히 비교, 블라인드, 증류소 도감, 다음 병 추천 ──
+const GLASS_KINDS = ['글렌캐런', '튤립', '코피타', '락잔', '하이볼잔', '샷잔'];
+// 한 잔에서 느낀 향: 고른 태그 + 맛 한 줄·향·맛·여운 글에서 찾은 낱말
+const drinkTastes = l => [...new Set([...(l.tags || []), ...tasteOf([l.memo, l.nose, l.palate, l.finish].filter(Boolean).join(' '))])];
+const shortName = s => { s = String(s || ''); return s.length > 9 ? s.slice(0, 8) + '…' : s; };
+// 기록 속 이름 → 내 바틀 또는 위스키 목록의 병 (못 찾으면 이름만)
+function logSubject(l) {
+  const b = bottle(l.bottleId);
+  if (b) return {key: 'b:' + b.id, x: pairInfo(b), id: b.id, name: b.name};
+  const c = cat(l.name) || CATALOG.find(c => normName(c.name) === normName(l.name));
+  return c ? {key: 'c:' + c.name, x: c, id: '', name: c.name} : {key: 'n:' + normName(l.name), x: null, id: '', name: l.name};
+}
+// 취향 지도 좌표: 가로 = 스모키(피트), 세로 = 묵직·달콤(셰리·오크) ↔ 가볍고 화사(과일·꽃)
+const mapXY = v => ({x: Math.max(0, Math.min(5, v[0])), y: Math.max(0, Math.min(5, v[1] + v[3] * 0.4 - v[2] * 0.5 + 1))});
+function tasteMapData() {
+  const g = new Map();
+  for (const l of db.logs) {
+    if (l.score == null) continue;
+    const s = logSubject(l);
+    if (!s.x) continue;
+    const e = g.get(s.key) || {...s, scores: []};
+    e.scores.push(l.score); g.set(s.key, e);
+  }
+  return [...g.values()].map(e => ({...e, score: avg(e.scores), n: e.scores.length, ...mapXY(e.id ? profile(bottle(e.id)) : profile(e.x))}));
+}
+function tasteMapSVG(points, pref, overall) {
+  const W = 320, P = 30, sx = x => P + x / 5 * (W - 2 * P), sy = y => W - P - y / 5 * (W - 2 * P);
+  let s = `<svg viewBox="0 0 ${W} ${W}" width="100%" style="max-width:420px" role="img" aria-label="내 취향 지도">
+    <rect x="${P}" y="${P}" width="${W - 2 * P}" height="${W - 2 * P}" fill="none" stroke="var(--line)"/>
+    <line x1="${W / 2}" y1="${P}" x2="${W / 2}" y2="${W - P}" stroke="var(--line)"/><line x1="${P}" y1="${W / 2}" x2="${W - P}" y2="${W / 2}" stroke="var(--line)"/>
+    <text x="${W / 2}" y="${P - 10}" text-anchor="middle">묵직·달콤 (셰리·오크)</text><text x="${W / 2}" y="${W - 10}" text-anchor="middle">가볍고 화사 (과일·꽃)</text>
+    <text x="${P + 3}" y="${W / 2 - 4}">◀ 부드러움</text><text x="${W - P - 3}" y="${W / 2 - 4}" text-anchor="end">스모키 ▶</text>`;
+  for (const p of points) {
+    const good = p.score >= overall, r = 5 + Math.min(5, p.n);
+    s += `<g ${p.id ? `onclick="showBottle('${p.id}')" style="cursor:pointer"` : ''}><circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${r}" fill="${good ? 'var(--acc)' : 'var(--acc2)'}" fill-opacity=".75"/>
+      <text x="${sx(p.x).toFixed(1)}" y="${(sy(p.y) - r - 3).toFixed(1)}" text-anchor="middle">${esc(shortName(p.name))} ${Math.round(p.score)}</text></g>`;
+  }
+  if (pref) { const q = mapXY(pref); s += `<text x="${sx(q.x).toFixed(1)}" y="${(sy(q.y) + 6).toFixed(1)}" text-anchor="middle" style="font-size:18px;fill:var(--fg)">★</text>`; }
+  return s + '</svg>';
+}
+// 향 낱말별 횟수와 평균 점수
+function aromaStats(logs = db.logs) {
+  const m = new Map();
+  for (const l of logs) for (const t of drinkTastes(l)) {
+    const e = m.get(t) || {t, n: 0, sc: []};
+    e.n++; if (l.score != null) e.sc.push(l.score); m.set(t, e);
+  }
+  return [...m.values()].map(e => ({...e, avg: e.sc.length ? avg(e.sc) : null})).sort((a, c) => c.n - a.n);
+}
+function wayStats(key) {
+  const m = new Map();
+  for (const l of db.logs) if (l[key] && l.score != null) (m.get(l[key]) || m.set(l[key], []).get(l[key])).push(l.score);
+  return [...m].filter(([, v]) => v.length >= 2).map(([k, v]) => ({k, n: v.length, avg: avg(v)})).sort((a, c) => c.avg - a.avg);
+}
+function openEx(title, body, dock = '') {
+  $('#exbody').innerHTML = `<div class="top"><h2>${title}</h2></div>${body}`;
+  $('#exdock').innerHTML = dock + '<button type="button" class="sub" onclick="$(\'#exd\').close()">닫기</button>';
+  if (!$('#exd').open) $('#exd').showModal();
+  $('#exd').scrollTop = 0;
+}
+function openTasteMap() {
+  const pts = tasteMapData(), st = tasteStats(), overall = pts.length ? avg(pts.map(p => p.score)) : 0;
+  const ar = aromaStats(), max = ar[0]?.n || 1, sc = db.logs.filter(l => l.score != null), all = sc.length ? avg(sc.map(l => l.score)) : 0;
+  const liked = ar.filter(a => a.sc.length >= 2 && a.avg >= all + 2).slice(0, 4);
+  const ways = [['method', '마시는 방식'], ['glass', '잔']].map(([k, label]) => [label, wayStats(k)]).filter(([, v]) => v.length);
+  const body = !pts.length && !ar.length ? '<p class="mut">점수를 넣은 기록이 쌓이면 마셔 본 병이 지도에 찍혀요. 하루 기록에서 점수 칩 하나만 눌러도 돼요.</p>' : `
+    ${pts.length ? `${tasteMapSVG(pts, st?.pref, overall)}
+    <p class="mut">점 하나가 마셔 본 병 하나예요. <span style="color:var(--acc)">●</span> 내 평균(${Math.round(overall)}점) 이상, <span style="color:var(--acc2)">●</span> 그 아래. ★은 점수를 높게 준 잔들의 풍미 평균이에요. 내 바틀은 점을 누르면 열려요.</p>` : ''}
+    ${ar.length ? `<h3>자주 느낀 향</h3><div>${ar.slice(0, 14).map(a => `<span class="chip" style="font-size:${(0.8 + 0.5 * a.n / max).toFixed(2)}em">${esc(a.t)} ${a.n}</span>`).join('')}</div>
+    ${liked.length ? `<p>점수가 높을 때 자주 나온 향: <b>${liked.map(a => `${esc(a.t)} (${Math.round(a.avg)}점)`).join(', ')}</b></p>` : '<p class="mut">같은 향이 점수와 함께 2번 이상 나오면, 점수가 높을 때 어떤 향이 많았는지도 보여 줘요.</p>'}` : ''}
+    ${ways.map(([label, v]) => `<h3>${label}별 평균 점수</h3><div>${v.map(w => `<span class="chip">${esc(w.k)} ${Math.round(w.avg)}점 · ${w.n}회</span>`).join('')}</div>`).join('')}
+    <p class="mut">향은 하루 기록에서 누른 향 칩과 맛 한 줄·향·맛·여운에 쓴 낱말에서 모아요.</p>`;
+  openEx('🗺 내 취향 지도', body, '<button type="button" class="main" onclick="nextBottles()">🧭 이 취향으로 다음 병 찾기</button>');
+}
+
+// ── 개봉 후 맛 변화 (병 상세) ──
+function openChange(b, ls) {
+  const pts = ls.filter(l => l.score != null && b.openDate && l.date >= b.openDate).map(l => ({d: days(b.openDate, l.date), s: l.score, l}));
+  if (pts.length < 2) return b.openDate ? `<div class="card"><h3 style="margin:0 0 4px">📈 개봉 후 맛 변화</h3><p class="mut" style="margin:0">점수를 넣은 기록이 2번 이상 쌓이면, 개봉 며칠 차에 맛이 어땠는지 선으로 보여 줘요. (지금 ${pts.length}번)</p></div>` : '';
+  const W = 300, H = 120, P = 22, maxD = Math.max(1, ...pts.map(p => p.d)), lo = Math.min(70, ...pts.map(p => p.s)), hi = Math.max(100, ...pts.map(p => p.s));
+  const sx = d => P + d / maxD * (W - 2 * P), sy = s => H - P - (s - lo) / (hi - lo) * (H - 2 * P);
+  const line = pts.map(p => `${sx(p.d).toFixed(1)},${sy(p.s).toFixed(1)}`).join(' ');
+  const best = pts.reduce((a, p) => p.s > a.s ? p : a);
+  const half = Math.ceil(pts.length / 2), early = aromaStats(pts.slice(0, half).map(p => p.l)), late = aromaStats(pts.slice(half).map(p => p.l));
+  const eT = early.map(a => a.t), lT = late.map(a => a.t), gone = eT.filter(t => !lT.includes(t)).slice(0, 3), came = lT.filter(t => !eT.includes(t)).slice(0, 3);
+  return `<div class="card"><h3 style="margin:0 0 4px">📈 개봉 후 맛 변화</h3>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:420px" role="img" aria-label="개봉 후 점수 변화">
+      <line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" stroke="var(--line)"/>
+      <polyline points="${line}" fill="none" stroke="var(--acc)" stroke-width="2"/>
+      ${pts.map(p => `<circle cx="${sx(p.d).toFixed(1)}" cy="${sy(p.s).toFixed(1)}" r="3.5" fill="var(--acc)"/><text x="${sx(p.d).toFixed(1)}" y="${(sy(p.s) - 7).toFixed(1)}" text-anchor="middle">${p.s}</text>`).join('')}
+      <text x="${P}" y="${H - 6}">개봉일</text><text x="${W - P}" y="${H - 6}" text-anchor="end">${maxD}일 차</text>
+    </svg>
+    <div>가장 좋았던 때: <b>개봉 ${best.d}일 차 ${best.s}점</b> (${best.l.date})</div>
+    ${gone.length || came.length ? `<div class="mut">${gone.length ? `처음엔 ${gone.map(esc).join(', ')}` : ''}${gone.length && came.length ? ' → ' : ''}${came.length ? `요즘은 ${came.map(esc).join(', ')}` : ''}</div>` : ''}</div>`;
+}
+
+// ── 나란히 비교 (2~3병) ──
+let cmpList = [];
+const CMP_COLORS = ['var(--acc)', 'var(--acc2)', '#c58fe0'];
+function cmpSubject(k) {
+  if (k.startsWith('b:')) { const b = bottle(k.slice(2)); return b && {k, b, x: pairInfo(b), name: b.name}; }
+  const c = cat(k.slice(2)); return c && {k, b: null, x: c, name: c.name};
+}
+function openCompare(keys = []) {
+  cmpList = [...new Set(keys)].filter(cmpSubject).slice(0, 3);
+  renderCompare();
+}
+function cmpAdd(k) {
+  if (!k || cmpList.includes(k) || !cmpSubject(k)) return;
+  if (cmpList.length >= 3) cmpList.shift();
+  cmpList.push(k); renderCompare();
+}
+function cmpAddName() {
+  const v = $('#cmpname')?.value.trim(), c = v && (cat(v) || CATALOG.find(c => normName(c.name) === normName(v)));
+  if (!c) return $('#cmpmsg').textContent = v ? '목록에서 그 이름을 못 찾았어요. 아래 추천 이름에서 골라 주세요.' : '';
+  const mine = db.bottles.find(b => normName(b.name) === normName(c.name));
+  cmpAdd(mine ? 'b:' + mine.id : 'c:' + c.name);
+}
+function cmpDrop(i) { cmpList.splice(i, 1); renderCompare(); }
+function renderCompare() {
+  const items = cmpList.map(cmpSubject).filter(Boolean);
+  const mineOpts = db.bottles.filter(b => !cmpList.includes('b:' + b.id)).sort((a, c) => (c.level > 0) - (a.level > 0) || a.name.localeCompare(c.name));
+  const myLogs = it => db.logs.filter(l => it.b ? l.bottleId === it.b.id : normName(l.name) === normName(it.name));
+  const rows = [
+    ['분류', it => it.x.type], ['지역', it => it.x.region], ['숙성', it => it.x.age ? it.x.age + '년' : 'NAS'],
+    ['도수', it => it.x.abv ? it.x.abv + '%' + (it.x.cs ? ' CS' : '') : ''], ['캐스크', it => it.x.cask], ['피트', it => it.x.ppm != null && it.x.ppm !== '' ? (+it.x.ppm ? it.x.ppm + 'ppm' : '논피트') : peatGroup(it.x)],
+    ['내 점수', it => { const s = myLogs(it).filter(l => l.score != null); return s.length ? `${Math.round(avg(s.map(l => l.score)))}점 · ${s.length}회` : '아직 없음'; }],
+    ['내가 느낀 향', it => aromaStats(myLogs(it)).slice(0, 4).map(a => a.t).join(', ') || (it.x.tags || []).join(', ')],
+    ['안주 스타일', it => PAIR_STYLE_NAME[pairStyle(it.x)]],
+    ['남은 양', it => it.b ? (it.b.level ? it.b.level + '%' : '빈 병') : '내 병 아님'],
+  ];
+  const body = `
+    <div>${items.map((it, i) => `<button type="button" class="chip x" onclick="cmpDrop(${i})"><span style="color:${CMP_COLORS[i]}">●</span> ${esc(it.name)} ×</button>`).join('')}</div>
+    ${items.length >= 2 ? `<div class="flex">${radar(items.map((it, i) => ({v: it.b ? profile(it.b) : profile(it.x), color: CMP_COLORS[i]})), 200)}</div>
+    <div style="overflow-x:auto"><table class="cmp"><tr><th></th>${items.map((it, i) => `<th style="color:${CMP_COLORS[i]}">${esc(shortName(it.name))}</th>`).join('')}</tr>
+      ${rows.map(([label, fn]) => `<tr><td class="mut">${label}</td>${items.map(it => `<td>${esc(fn(it) || '-')}</td>`).join('')}</tr>`).join('')}</table></div>`
+    : `<p class="mut">${items.length ? '한 병 더 고르면' : '두세 병을 고르면'} 풍미 차트를 겹쳐 보고, 스펙과 내 점수를 한 줄씩 나란히 보여 줘요.</p>`}
+    <label>내 바틀에서 고르기<select onchange="cmpAdd(this.value)"><option value="">— 고르기 —</option>${mineOpts.map(b => `<option value="b:${b.id}">${esc(b.name)}${b.level ? '' : ' (빈 병)'}</option>`).join('')}</select></label>
+    <div class="mut" id="cmpmsg"></div>`;
+  openEx('↔ 나란히 비교', body, '<input id="cmpname" list="cat" placeholder="목록에서 이름 넣기" style="flex:1;min-height:48px" enterkeyhint="done" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cmpAddName()}"><button type="button" class="main" style="flex:0 0 auto" onclick="cmpAddName()">추가</button>');
+}
+
+// ── 블라인드 테이스팅 ── (진행 중인 판은 저장해 두어 앱을 닫아도 이어 감)
+const BLIND_KEY = KEY + '-blind';
+let blind = null; try { blind = JSON.parse(localStorage.getItem(BLIND_KEY)); } catch {}
+const blindSave = () => { try { blind ? localStorage.setItem(BLIND_KEY, JSON.stringify(blind)) : localStorage.removeItem(BLIND_KEY); } catch {} };
+let blindPick = [];
+function openBlind() { blind ? renderBlind() : (blindPick = [], renderBlindSetup()); }
+function renderBlindSetup() {
+  const list = db.bottles.filter(b => b.level > 0).sort((a, c) => (c.openDate ? 1 : 0) - (a.openDate ? 1 : 0) || a.name.localeCompare(c.name));
+  const body = `<p class="mut">맛볼 병을 2~4개 고르세요. 시작하면 순서를 섞어 A·B·C…로 바꿔요. 다른 사람이 따라 주면 진짜 블라인드가 돼요.</p>
+    ${list.length < 2 ? '<p class="mut">남은 양이 있는 내 바틀이 2병 이상 있어야 해요.</p>' : `<div class="qc">${list.map(b => `<button type="button" class="chip${blindPick.includes(b.id) ? ' on' : ''}" onclick="blindToggle('${b.id}')">${esc(b.name)}</button>`).join('')}</div>`}`;
+  openEx('🙈 블라인드 테이스팅', body, `<button type="button" class="main" onclick="blindStart()" ${blindPick.length >= 2 ? '' : 'disabled'}>${blindPick.length >= 2 ? `${blindPick.length}잔 섞어서 시작` : '2병 이상 고르기'}</button>`);
+}
+function blindToggle(id) {
+  blindPick = blindPick.includes(id) ? blindPick.filter(x => x !== id) : blindPick.length < 4 ? [...blindPick, id] : blindPick;
+  renderBlindSetup();
+}
+function blindStart() {
+  const ids = [...blindPick];
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  blind = {at: today(), cups: ids.map((id, i) => ({L: 'ABCD'[i], id, score: '', tags: [], guess: ''})), revealed: false};
+  blindSave(); renderBlind();
+}
+function blindSet(i, k, v) {
+  const c = blind.cups[i];
+  if (k === 'tag') c.tags = c.tags.includes(v) ? c.tags.filter(t => t !== v) : [...c.tags, v];
+  else c[k] = c[k] === v && k === 'score' ? '' : v;
+  blindSave(); renderBlind(i);
+}
+function renderBlind(focus) {
+  const names = blind.cups.map(c => bottle(c.id)?.name || '(지운 병)');
+  if (blind.revealed) {
+    const hit = blind.cups.filter(c => c.guess === c.id).length;
+    const body = `<p><b>${blind.cups.length}잔 중 ${hit}잔</b>을 맞혔어요.</p>
+      ${blind.cups.map((c, i) => `<div class="card"><div class="top"><b>${c.L}잔 → ${esc(names[i])}</b><span>${c.score !== '' ? c.score + '점' : ''}</span></div>
+        <div class="mut">${c.guess ? (c.guess === c.id ? '✅ 맞혔어요' : `❌ ${esc(bottle(c.guess)?.name || '')}(으)로 봤어요`) : '추측 안 함'}${c.tags.length ? ' · ' + c.tags.map(esc).join(', ') : ''}</div></div>`).join('')}
+      <p class="mut">"오늘 기록에 넣기"를 누르면 오늘 하루 기록에 반 잔씩 점수와 향을 채워서 열어요. 확인하고 저장하면 남은 양도 줄어요.</p>`;
+    return openEx('🙈 블라인드 결과', body, '<button type="button" class="main" onclick="blindToDay()">📔 오늘 기록에 넣기</button><button type="button" class="fbtn" onclick="blindEnd()">끝내기</button>');
+  }
+  const body = `<details class="card"><summary>🫗 따라 주는 사람만 열어 보기</summary><div style="margin-top:6px">${blind.cups.map((c, i) => `<div><b>${c.L}잔</b> ← ${esc(names[i])}</div>`).join('')}</div></details>
+    ${blind.cups.map((c, i) => `<div class="drink" id="bc-${i}"><b>${c.L}잔</b>
+      <div class="flex sc">${[70, 75, 80, 85, 90, 95].map(v => `<button type="button" class="chip${String(c.score) === String(v) ? ' on' : ''}" onclick="blindSet(${i},'score','${v}')">${v}</button>`).join('')}</div>
+      <div class="tagc">${AROMA.map(t => `<button type="button" class="chip${c.tags.includes(t) ? ' on' : ''}" onclick="blindSet(${i},'tag','${t}')">${t}</button>`).join('')}</div>
+      <label>어떤 병 같아요?<select onchange="blindSet(${i},'guess',this.value)"><option value="">— 모르겠어요 —</option>${blind.cups.map(x => `<option value="${x.id}" ${c.guess === x.id ? 'selected' : ''}>${esc(bottle(x.id)?.name || '')}</option>`).join('')}</select></label></div>`).join('')}`;
+  const top = focus != null && $('#exd').open ? $('#exd').scrollTop : null;
+  openEx('🙈 블라인드 테이스팅', body, '<button type="button" class="main" onclick="blindReveal()">🎉 정답 공개</button><button type="button" class="fbtn" onclick="blindEnd()">그만하기</button>');
+  if (top != null) $('#exd').scrollTop = top;
+}
+function blindReveal() { blind.revealed = true; blindSave(); renderBlind(); }
+function blindEnd() { blind = null; blindSave(); $('#exd').close(); }
+function blindToDay() {
+  const cups = blind.cups.filter(c => bottle(c.id));
+  $('#exd').close();
+  openDay();
+  for (const div of [...$('#daydrinks').children]) if (!div.dataset.log && !div.querySelector('.dbot').value && !div.querySelector('.dname').value.trim()) div.remove();
+  for (const c of cups) addDrink({bottleId: c.id, score: c.score === '' ? null : +c.score, tags: c.tags, glasses: 0.5, memo: `블라인드 ${c.L}잔${c.guess ? (c.guess === c.id ? ', 맞힘' : ', 못 맞힘') : ''}`});
+  for (const div of $('#daydrinks').children) div.querySelector('.dgl').dispatchEvent(new Event('input'));
+  blind = null; blindSave();
+}
+
+// ── 증류소 도감 ── 위스키 목록 1,671종을 지역·브랜드(첫 낱말)로 묶음. 지역이 "스코틀랜드"로만 된 병은 같은 브랜드의 다른 병 지역을 따름
+const DEX_REGIONS = [
+  ['islands', '아일랜즈', /스카이|오크니|아란|멀섬|뮬섬|쥬라/, 'sc', 118, 22], ['speyside', '스페이사이드', /스페이사이드/, 'sc', 186, 72], ['highland', '하이랜드', /하이랜드/, 'sc', 104, 96],
+  ['islay', '아일라', /아일라/, 'sc', 38, 140], ['campbeltown', '캠벨타운', /캠벨타운|캠밸타운/, 'sc', 110, 180], ['lowland', '로우랜드', /로우랜드/, 'sc', 190, 150],
+  ['scotland', '스코틀랜드 (지역 모름)', /^스코틀랜드$/, 'w'], ['ireland', '아일랜드', /아일랜드/, 'w'], ['england', '잉글랜드', /잉글랜드/, 'w'],
+  ['kentucky', '미국 켄터키', /켄터키/, 'w'], ['tennessee', '미국 테네시', /테네시/, 'w'], ['usa', '미국 (그 밖)', /^미국/, 'w'], ['canada', '캐나다', /캐나다/, 'w'],
+  ['japan', '일본', /일본/, 'w'], ['taiwan', '대만', /대만/, 'w'], ['india', '인도', /인도/, 'w'], ['korea', '대한민국', /대한민국/, 'w'], ['australia', '호주', /호주/, 'w'],
+  ['europe', '유럽 (그 밖)', /덴마크|독일|스웨덴|프랑스|핀란드/, 'w'], ['other', '그 밖의 나라', /./, 'w']];
+const dexRegionOf = r => DEX_REGIONS.find(([, , re]) => re.test(String(r || '')))?.[0] || 'other';
+const brandOf = name => { const w = String(name || '').replace(/^(더|디)\s+/, '').split(/\s+/); return (KO_GENERIC.includes(w[0]) && w[1] ? w.slice(0, 2) : w.slice(0, 1)).join(' '); };
+let DEX = null;
+function dexData() {
+  if (DEX) return DEX;
+  const brands = new Map();
+  CATALOG.forEach((c, i) => { const k = brandOf(c.name); (brands.get(k) || brands.set(k, {brand: k, items: [], regions: {}}).get(k)).items.push(i); });
+  for (const e of brands.values()) {
+    for (const i of e.items) { const r = dexRegionOf(CATALOG[i].region); if (r !== 'scotland' && r !== 'usa') e.regions[r] = (e.regions[r] || 0) + 1; }
+    const sp = Object.entries(e.regions).sort((a, c) => c[1] - a[1])[0];
+    e.region = sp ? sp[0] : dexRegionOf(CATALOG[e.items[0]].region);
+  }
+  return DEX = brands;
+}
+function dexTried() {
+  const names = [...db.bottles.map(b => b.name), ...db.logs.map(l => l.name)].filter(Boolean);
+  const nn = new Set(names.map(normName)), br = new Set(names.map(brandOf));
+  return {item: c => nn.has(normName(c.name)), brand: k => br.has(k)};
+}
+function openDex(region) {
+  const D = dexData(), T = dexTried(), by = {};
+  for (const e of D.values()) (by[e.region] ||= []).push(e);
+  if (region) {
+    const list = (by[region] || []).sort((a, c) => T.brand(c.brand) - T.brand(a.brand) || c.items.length - a.items.length);
+    const name = DEX_REGIONS.find(r => r[0] === region)?.[1] || region;
+    const body = `<p class="mut">${list.length}개 브랜드 중 <b>${list.filter(e => T.brand(e.brand)).length}개</b>를 마셔 봤거나 갖고 있어요. 이름을 누르면 그 브랜드 병들이 보여요.</p>
+      ${list.map(e => `<details class="card"><summary>${T.brand(e.brand) ? '✅' : '⬜'} <b>${esc(e.brand)}</b> <span class="mut">${e.items.filter(i => T.item(CATALOG[i])).length}/${e.items.length}병</span></summary>
+        <div style="margin-top:6px">${e.items.map(i => `<div class="click" style="padding:8px 2px" onclick="openCatalog(${i})">${T.item(CATALOG[i]) ? '✅' : '·'} ${esc(CATALOG[i].name)}</div>`).join('')}</div></details>`).join('')}`;
+    return openEx(`📖 ${esc(name)}`, body, '<button type="button" class="main" onclick="openDex()">← 지역 전체</button>');
+  }
+  const stat = k => { const l = by[k] || []; return {n: l.length, t: l.filter(e => T.brand(e.brand)).length}; };
+  const total = [...D.values()], tried = total.filter(e => T.brand(e.brand)).length;
+  const tile = ([k, name, , , x, y]) => { const s = stat(k), f = s.n ? s.t / s.n : 0;
+    return `<g onclick="openDex('${k}')" style="cursor:pointer"><rect x="${x - 38}" y="${y - 17}" width="76" height="34" rx="8" fill="var(--acc)" fill-opacity="${(0.12 + 0.7 * f).toFixed(2)}" stroke="var(--acc)"/>
+      <text x="${x}" y="${y - 3}" text-anchor="middle" style="fill:var(--fg);font-size:11px">${name}</text><text x="${x}" y="${y + 11}" text-anchor="middle">${s.t}/${s.n}</text></g>`; };
+  const body = `<p>위스키 목록의 <b>${total.length}개 브랜드 중 ${tried}개</b>를 마셔 봤거나 갖고 있어요.</p>
+    <svg viewBox="0 0 240 215" width="100%" style="max-width:360px" role="img" aria-label="스코틀랜드 지역 도감">
+      ${DEX_REGIONS.filter(r => r[3] === 'sc').map(tile).join('')}<text x="236" y="211" text-anchor="end">스코틀랜드 · 대략적인 위치</text></svg>
+    <div class="qc">${DEX_REGIONS.filter(r => r[3] === 'w' && stat(r[0]).n).map(([k, name]) => { const s = stat(k); return `<button type="button" class="chip${s.t ? ' on' : ''}" onclick="openDex('${k}')">${esc(name)} ${s.t}/${s.n}</button>`; }).join('')}</div>
+    <p class="mut">칸이 진할수록 그 지역 브랜드를 많이 마셔 본 거예요. 브랜드는 병 이름의 첫 낱말로 묶었고, 지역이 "스코틀랜드"로만 적힌 병은 같은 브랜드의 다른 병 지역을 따랐어요.</p>`;
+  openEx('📖 증류소 도감', body);
+}
+
+// ── 다음 병 추천: 위스키 목록에서 아직 안 마셔 본 병 ──
+function nextBottles() {
+  const st = tasteStats(), T = dexTried();
+  const live = db.bottles.filter(b => b.level > 0 || db.logs.some(l => l.bottleId === b.id));
+  const pref = st?.pref || (live.length ? AXES.map((_, i) => avg(live.map(b => profile(b)[i]))) : null);
+  if (!pref) return openEx('🧭 다음에 마셔 볼 병', '<p class="mut">내 바틀을 등록하거나 점수를 넣은 기록이 있으면, 그 취향에 맞는 안 마셔 본 병을 위스키 목록에서 골라 줘요.</p>');
+  const liked = tasteMapData().filter(p => !st || p.score >= st.overall);
+  const D = dexData(), regionTried = new Set([...D.values()].filter(e => T.brand(e.brand)).map(e => e.region));
+  const cands = CATALOG.map((c, i) => ({c, i})).filter(({c}) => !T.item(c)).map(({c, i}) => {
+    const p = profile(c), sim = cos(p, pref), bonus = tasteBonus(c, st);
+    return {c, i, p, s: sim * 3 + bonus.s + (T.brand(brandOf(c.name)) ? 0.15 : 0) + (bestPrice(c.name) ? 0.3 : 0), bonus, region: D.get(brandOf(c.name))?.region};
+  }).sort((a, c) => c.s - a.s);
+  const pick = [], seen = new Set();
+  for (const x of cands) { const br = brandOf(x.c.name); if (seen.has(br)) continue; seen.add(br); pick.push(x); if (pick.length >= 5) break; }
+  const newRegion = x => x.region && !regionTried.has(x.region) && !pick.includes(x), fresh = cands.find(x => newRegion(x) && bestPrice(x.c.name)) || cands.find(newRegion); // 값을 아는 병을 먼저
+  const why = x => {
+    const near = liked.map(p => ({p, s: cos(subjVec(p), x.p)})).sort((a, c) => c.s - a.s)[0];
+    return [near && near.s > 0.9 ? `좋아한 ${near.p.name}(${Math.round(near.p.score)}점)과 풍미가 비슷해요` : '내 취향 풍미와 가까워요', x.bonus.why].filter(Boolean).join(' · ');
+  };
+  const card = (x, tag) => { const pr = bestPrice(x.c.name);
+    return `<div class="card click" onclick="openCatalog(${x.i})"><div class="top"><b>${esc(x.c.name)}</b>${tag ? `<span class="badge">${tag}</span>` : ''}</div>
+      <div class="mut">${[x.c.type, x.c.region, x.c.age ? x.c.age + '년' : 'NAS', x.c.abv && x.c.abv + '%'].filter(Boolean).map(esc).join(' · ')}</div>
+      <div>${esc(why(x))}</div>${pr ? `<div class="mut">국내 최저가 ${won(pr.krw)} · 확인 ${esc(pr.checked || '')}</div>` : ''}</div>`; };
+  const body = `<p class="mut">${st ? `점수를 넣은 ${st.n}잔에서 높게 준 풍미` : '지금 가진 병들의 평균 풍미'}를 기준으로, 위스키 목록에서 아직 안 마셔 본 병을 브랜드마다 하나씩 골랐어요. 누르면 정보와 가격이 열려요.</p>
+    ${pick.map(x => card(x)).join('')}${fresh ? `<h3>새로운 지역 하나</h3>${card(fresh, '처음 가 보는 지역')}` : ''}`;
+  openEx('🧭 다음에 마셔 볼 병', body);
+}
+const subjVec = p => p.id ? profile(bottle(p.id)) : profile(p.x);
+
 // 바틀 화면에서 잔량만 바로 바꾸기 (직접 누르면 "사진으로 어림" 표시는 지움)
 function setLevel(id, level, est = false) {
   const b = bottle(id); if (!b) return;
@@ -1124,14 +1413,17 @@ function diaryItems() {
   for (const [date, logs] of Object.entries(loose)) items.push({date, day: null, logs});
   return items.sort((a, c) => c.date.localeCompare(a.date) || (c.day ? 1 : 0) - (a.day ? 1 : 0));
 }
-const drinkLine = l => `<div class="dk" onclick="openLogForm('${l.id}')"><div class="top"><span>🥃 <b>${esc(l.name)}</b>${l.glasses && l.glasses !== 1 ? ` <span class="mut">${l.glasses}잔</span>` : ''}</span><b>${l.score != null ? l.score + '점' : ''}</b></div>
+const drinkLine = l => `<div class="dk" onclick="openLogForm('${l.id}')"><div class="top"><span>🥃 <b>${esc(l.name)}</b>${l.glasses && l.glasses !== 1 ? ` <span class="mut">${l.glasses}잔</span>` : ''}${l.method || l.glass ? ` <span class="mut">· ${esc([l.method, l.glass].filter(Boolean).join(' · '))}</span>` : ''}</span><b>${l.score != null ? l.score + '점' : ''}</b></div>
   ${l.tags?.length ? `<div>${l.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}${l.memo ? `<div class="mut">${esc(l.memo)}</div>` : ''}${l.nose || l.palate || l.finish ? `<div class="mut">${[l.nose && '👃 ' + l.nose, l.palate && '👅 ' + l.palate, l.finish && '✨ ' + l.finish].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div>`;
+// 그날 마신 술 중 비교할 수 있는 병 (내 바틀 또는 목록에 있는 이름)
+const dayCmpKeys = logs => [...new Set(logs.map(l => bottle(l.bottleId) ? 'b:' + l.bottleId : cat(l.name) ? 'c:' + l.name : '').filter(Boolean))].slice(0, 3);
+const diaryLogs = (id, date) => id ? db.logs.filter(l => l.dayId === id) : diaryItems().find(x => !x.day && x.date === date)?.logs || [];
 function dayCard({date, day, logs}) {
   const key = day ? `'${day.id}'` : `'',${JSON.stringify(date).replace(/"/g, "'")}`;
   const meta = day ? [day.place && '📍 ' + day.place, day.people && '👥 ' + day.people].filter(Boolean).map(esc).join(' · ') : '';
   const pics = day && (day.photos || []).length ? `<div class="pics">${day.photos.map(id => `<img data-pid="${esc(id)}" alt="그날 사진" onclick="viewPhoto(this)">`).join('')}</div>` : '';
   return `<div class="card day">
-    <div class="top"><b>${dayLabel(date)}</b><span><button type="button" class="sub" onclick="openInsta(${key})">📸 인스타</button> <button type="button" class="sub" onclick="openDay(${key})">${day ? '수정' : '하루 기록으로'}</button></span></div>
+    <div class="top"><b>${dayLabel(date)}</b><span>${dayCmpKeys(logs).length >= 2 ? `<button type="button" class="sub" onclick="openCompare(dayCmpKeys(diaryLogs(${key})))">↔ 비교</button> ` : ''}<button type="button" class="sub" onclick="openInsta(${key})">📸 인스타</button> <button type="button" class="sub" onclick="openDay(${key})">${day ? '수정' : '하루 기록으로'}</button></span></div>
     ${meta ? `<div class="mut meta">${meta}</div>` : ''}
     ${day?.food ? `<div class="meta">🍽 ${esc(day.food)}</div>` : ''}
     ${pics}
@@ -1191,8 +1483,13 @@ function addDrink(l = {}) {
     <div class="flex sc">${[70, 75, 80, 85, 90, 95].map(v => `<button type="button" class="chip" data-s="${v}">${v}</button>`).join('')}</div>
     <div class="tagc">${AROMA.map(t => `<button type="button" class="chip" data-t="${t}">${t}</button>`).join('')}</div>
     <label>맛 한 줄<input class="dmemo" placeholder="달콤한 셰리, 긴 여운…"></label>
+    <details class="dway"><summary class="mut">마시는 방식·잔 <b class="dwaysum"></b></summary>
+      <div class="flex mth">${METHODS.map(m => `<button type="button" class="chip" data-m="${m}">${m}</button>`).join('')}</div>
+      <div class="flex gk">${GLASS_KINDS.map(g => `<button type="button" class="chip" data-k="${g}">${g}</button>`).join('')}</div></details>
     <details class="dmore"><summary class="mut">향·맛·여운 따로 쓰기</summary><div class="row" style="margin-top:6px">
-      <label>향<input class="dnose"></label><label>맛<input class="dpal"></label><label>여운<input class="dfin"></label></div></details>
+      <label>향<input class="dnose"></label><label>맛<input class="dpal"></label><label>여운<input class="dfin"></label></div>
+      <div class="flex seg" style="margin-top:6px"><span class="mut">눌러서 넣기:</span><button type="button" class="chip on" data-to=".dnose">향에</button><button type="button" class="chip" data-to=".dpal">맛에</button><button type="button" class="chip" data-to=".dfin">여운에</button></div>
+      <div class="tagc2">${AROMA.map(t => `<button type="button" class="chip" data-a="${t}">${t}</button>`).join('')}</div></details>
     <div><button type="button" class="sub dx">이 술 빼기</button></div>`;
   const q = c => div.querySelector(c);
   q('.dbot').value = bottle(l.bottleId) ? l.bottleId : '';
@@ -1203,6 +1500,16 @@ function addDrink(l = {}) {
   q('.dnose').value = l.nose || ''; q('.dpal').value = l.palate || ''; q('.dfin').value = l.finish || '';
   q('.dmore').open = !!(l.nose || l.palate || l.finish);
   setRowScore(div, l.score); setRowTags(div, l.tags || []);
+  // 마시는 방식·잔: 새 줄은 바로 위 줄의 선택을 그대로 이어받음 (같은 자리에서 같은 잔으로 마시는 경우가 많아서)
+  const prevRow = !l.id && !l.method && !l.glass ? $('#daydrinks').lastElementChild : null;
+  setWay(div, l.method ?? prevRow?.dataset.method ?? '', l.glass ?? prevRow?.dataset.glass ?? '');
+  div.querySelectorAll('.mth button').forEach(b => b.onclick = () => setWay(div, div.dataset.method === b.dataset.m ? '' : b.dataset.m, div.dataset.glass));
+  div.querySelectorAll('.gk button').forEach(b => b.onclick = () => setWay(div, div.dataset.method, div.dataset.glass === b.dataset.k ? '' : b.dataset.k));
+  div.querySelectorAll('.seg button').forEach(b => b.onclick = () => div.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)));
+  div.querySelectorAll('.tagc2 button').forEach(b => b.onclick = () => {
+    const to = div.querySelector('.seg .on')?.dataset.to || '.dnose', inp = div.querySelector(to), cur = inp.value.split(/\s*,\s*/).filter(Boolean);
+    inp.value = (cur.includes(b.dataset.a) ? cur.filter(x => x !== b.dataset.a) : [...cur, b.dataset.a]).join(', ');
+  });
   div.querySelectorAll('.sc button').forEach(b => b.onclick = () => setRowScore(div, q('.dscore').value === b.dataset.s ? '' : b.dataset.s));
   q('.dscore').oninput = () => setRowScore(div, q('.dscore').value);
   div.querySelectorAll('.tagc button').forEach(b => b.onclick = () => {
@@ -1281,7 +1588,7 @@ $('#dayf').onsubmit = async e => {
   const rows = [...$('#daydrinks').children].map(div => {
     const q = c => div.querySelector(c).value;
     return {logId: div.dataset.log, bottleId: q('.dbot'), name: q('.dname').trim(), score: q('.dscore'), glasses: q('.dgl'), level: q('.dlv'), memo: q('.dmemo').trim(),
-      nose: q('.dnose').trim(), palate: q('.dpal').trim(), finish: q('.dfin').trim(), tags: JSON.parse(div.dataset.tags || '[]')};
+      nose: q('.dnose').trim(), palate: q('.dpal').trim(), finish: q('.dfin').trim(), tags: JSON.parse(div.dataset.tags || '[]'), method: div.dataset.method || '', glass: div.dataset.glass || ''};
   }).filter(r => bottle(r.bottleId) || r.name || r.logId || r.score !== '' || r.memo || r.tags.length || r.nose || r.palate || r.finish); // 아무것도 안 쓴 줄은 그냥 뺌
   const empty = rows.filter(r => !bottle(r.bottleId) && !r.name);
   if (empty.length) return alert('위스키를 고르거나 이름을 넣어 주세요. 필요 없으면 "이 술 빼기"를 눌러 주세요.');
@@ -1304,7 +1611,7 @@ $('#dayf').onsubmit = async e => {
     const sc = r.score === '' ? null : Math.max(0, Math.min(100, Math.round(+r.score)));
     const log = {method: '', occasion: '', nose: '', palate: '', finish: '', pairing: '', flavor: null, ...(prev || {}),
       id: prev ? prev.id : uid(), date: day.date, dayId: id, bottleId: b ? b.id : '', name: b ? b.name : r.name,
-      score: isNaN(sc) ? null : sc, glasses: +r.glasses || 0, memo: r.memo, nose: r.nose, palate: r.palate, finish: r.finish, tags: r.tags};
+      score: isNaN(sc) ? null : sc, glasses: +r.glasses || 0, memo: r.memo, nose: r.nose, palate: r.palate, finish: r.finish, tags: r.tags, method: r.method, glass: r.glass};
     if (b && !b.openDate) b.openDate = day.date;
     applyPour(log, prev, r.level);
     upsert(db.logs, log);
@@ -1472,6 +1779,12 @@ function renderQuickChips() {
       renderQuickChips();
     });
   }
+}
+function setWay(row, m, g) {
+  row.dataset.method = m || ''; row.dataset.glass = g || '';
+  row.querySelectorAll('.mth button').forEach(b => b.classList.toggle('on', b.dataset.m === row.dataset.method));
+  row.querySelectorAll('.gk button').forEach(b => b.classList.toggle('on', b.dataset.k === row.dataset.glass));
+  row.querySelector('.dwaysum').textContent = [m, g].filter(Boolean).join(' · ');
 }
 function setRowScore(row, v) {
   row.querySelector('.dscore').value = v ?? '';
@@ -2310,7 +2623,7 @@ function catalogCard(c, i) {
   return `<div class="card" id="cat-${i}">
     <div class="top"><h2 style="margin:0">${esc(c.name)}</h2><button class="sub" onclick="$('#dd').close()">닫기</button></div>
     ${x.en ? `<div class="mut">${esc(x.en)}</div>` : ''}${buyAbroad(c.name) ? '<span class="badge">✈️ 해외에서 사 오기</span>' : ''}
-    <div class="row" style="margin:8px 0"><button onclick="$('#dd').close(); addFromCatalog(${i})">+ 내 바틀에 추가</button><button class="fbtn" onclick="addToTrip(${i}, this)">✈️ 사 올 목록에 담기</button></div>
+    <div class="row" style="margin:8px 0"><button onclick="$('#dd').close(); addFromCatalog(${i})">+ 내 바틀에 추가</button><button class="fbtn" onclick="addToTrip(${i}, this)">✈️ 사 올 목록에 담기</button><button class="fbtn" onclick="$('#dd').close(); openCompare(['c:' + CATALOG[${i}].name])">↔ 비교</button></div>
     <div class="mut">${specs.map(esc).join(' · ')}</div>
     <div>${c.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
     <div>${esc(c.desc)}</div>${noteLines(x)}
