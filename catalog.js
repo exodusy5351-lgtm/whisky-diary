@@ -1755,6 +1755,11 @@ const KO_EN = {
   킹:'king', 알렉산더:'alexander', '3세':'iii', 치치부:'chichibu', 퍼스트:'first', 이치로즈:'ichiros', MWR:'mwr', 디스틸러리스:'distilleries',
   옐로우:'yellow', 릴리즈:'release',
   조셉:'joseph', 매그너스:'magnus', 블렌드:'blend', 머레이:'murray', 힐:'hill',
+  // 2026-12-13: 영문명(en)이 없는 병도 라벨로 찾을 수 있게 추가 ('위스키'처럼 빈 값은 라벨 비교에서 빼는 낱말)
+  위스키:'', 러셀:'russells', 싱글배럴:'single barrel', 믹터스:'michters', 스몰배치:'small batch', 사워:'sour', 매시:'mash',
+  언블렌디드:'unblended', 다니엘스:'daniels', 젠틀맨스:'gentlemans', 컷:'cut', 맥코넬스:'mcconnells', 피니시:'finish',
+  폴존:'paul john', 셀렉트:'select', 헤비:'heavy', 베이퍼스:'vapours', 햅번스:'hepburns', 초이스:'choice', 스타워드:'starward',
+  글렌버기:'glenburgie', 아티스트:'artist', 다프트밀:'daftmill', 서머:'summer',
 };
 // 첫 낱말만으로는 브랜드가 정해지지 않는 경우 (두 번째 낱말까지 봄)
 const KO_GENERIC = ['올드','로얄','로열','글렌','로크','블레어','하이랜드','페이머스','몽키','빅','컴패스','폴','버팔로','이글','와일드','짐','놉','포',
