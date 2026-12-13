@@ -1,7 +1,7 @@
 // 위스키 다이어리 서비스워커
 // 네트워크 우선: 인터넷이 되면 항상 새 파일을 받아 쓰고(업데이트가 바로 보임), 안 되면 저장해 둔 파일로 열림.
 // 기록은 localStorage에 있어 이 파일과 상관없이 그대로 남음.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'whisky-diary-' + VERSION;
 const FILES = ['./', 'index.html', 'catalog.js', 'prices.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 

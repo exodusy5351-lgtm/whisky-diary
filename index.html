@@ -1140,6 +1140,17 @@ function renderTaste() {
 // ── 위시리스트·목표가 ──
 const toKRW = (n, cur) => cur === 'USD' ? n * db.fx.USD : cur === 'JPY' ? n * db.fx.JPY : n;
 const toUSD = (n, cur) => cur === 'USD' ? n : toKRW(n, cur) / db.fx.USD;
+// 실시간 환율: 유럽중앙은행 기준 환율(frankfurter.dev, 키 없이 무료, 평일 하루 한 번 바뀜)을 6시간마다 받아 씀.
+// 쇼핑 탭에서 환율을 직접 고치면 자동을 끄고, '오늘 환율로' 버튼으로 다시 켬.
+async function refreshFx(force) {
+  if (!force && (db.fx.auto === false || Date.now() - (db.fx.atMs || 0) < 6 * 36e5)) return;
+  try {
+    const j = await (await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW,JPY')).json(), r = j?.rates;
+    if (!(r?.KRW > 0 && r?.JPY > 0)) return;
+    Object.assign(db.fx, {USD: Math.round(r.KRW * 10) / 10, JPY: Math.round(r.KRW / r.JPY * 1000) / 1000, auto: true, at: j.date, atMs: Date.now()});
+    save();
+  } catch {}
+}
 const money = (n, cur) => cur === 'USD' ? '$' + (+n).toLocaleString() : cur === 'JPY' ? '¥' + Math.round(n).toLocaleString() : won(n);
 $('#wf').cur.innerHTML = $('#df').cur.innerHTML = Object.entries(CURS).map(([k, v]) => `<option value="${k}">${v} (${k})</option>`).join('');
 function openWishForm(id) {
@@ -1200,7 +1211,7 @@ $('#df').onsubmit = e => {
 function addToTrip(i, btn) {
   const c = CATALOG[i], a = PRICE_ABROAD[c.name], d = bestPrice(c.name);
   if (db.duty.items.some(x => x.name === c.name)) { btn.textContent = '✓ 이미 담겨 있어요'; return; }
-  const p = a ? (a.usd ? {price: a.usd, cur: 'USD'} : {price: a.krw, cur: 'KRW'}) : d ? {price: d.krw, cur: 'KRW'} : {price: 0, cur: 'KRW'};
+  const p = a ? (a.usd ? {price: a.usd, cur: 'USD'} : a.jpy ? {price: a.jpy, cur: 'JPY'} : {price: a.krw, cur: 'KRW'}) : d ? {price: d.krw, cur: 'KRW'} : {price: 0, cur: 'KRW'};
   db.duty.items.push({id: uid(), name: c.name, ml: (a || d)?.ml || 700, ...p});
   save(); btn.textContent = '✓ 담았어요 (쇼핑 탭)'; btn.disabled = true;
 }
@@ -1211,13 +1222,13 @@ $('#dset').onsubmit = e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target)), n = (k, min) => Math.max(min, +d[k] || 0);
   Object.assign(db.duty, {liters: n('liters', 0), usd: n('usd', 0), bottles: n('bottles', 0), adults: Math.max(1, Math.round(+d.adults || 1))});
-  if (+d.USD > 0) db.fx.USD = +d.USD;
-  if (+d.JPY > 0) db.fx.JPY = +d.JPY;
+  if (+d.USD > 0 && +d.USD !== db.fx.USD) { db.fx.USD = +d.USD; db.fx.auto = false; }
+  if (+d.JPY > 0 && +d.JPY !== db.fx.JPY) { db.fx.JPY = +d.JPY; db.fx.auto = false; }
   save(); alert('저장했어요');
 };
 function resetDuty() {
   if (!confirm('면세 기준과 환율을 기본값으로 되돌릴까요? (담은 병은 그대로)')) return;
-  Object.assign(db.duty, DUTY_DEFAULT); db.fx = {...FX_DEFAULT}; save();
+  Object.assign(db.duty, DUTY_DEFAULT); db.fx = {...FX_DEFAULT}; save(); refreshFx(true);
 }
 function dutyCheck() {
   const k = db.duty, a = Math.max(1, k.adults || 1), items = k.items;
@@ -1233,7 +1244,7 @@ function renderDuty() {
   const k = db.duty, f = $('#dset');
   for (const n of ['liters', 'usd', 'bottles', 'adults']) f[n].value = k[n];
   f.USD.value = db.fx.USD; f.JPY.value = db.fx.JPY;
-  $('#dutyrule').innerHTML = `1인당 <b>${k.liters}L 이하 · 미화 $${k.usd} 이하</b>${k.bottles ? ` · ${k.bottles}병 이하` : ' · 병 수 제한 없음'} (관세청 여행자 휴대품 안내 기준, 19세 이상). 동반 성인 ${k.adults}명이면 각자 들고 들어오는 기준으로 합산해요. 기본 면세 $800과는 따로 계산돼요. 환율 1달러 ${won(db.fx.USD)}, 100엔 ${won(db.fx.JPY * 100)} — 세관은 주간 고시 환율을 써서 조금 다를 수 있어요.`;
+  $('#dutyrule').innerHTML = `1인당 <b>${k.liters}L 이하 · 미화 $${k.usd} 이하</b>${k.bottles ? ` · ${k.bottles}병 이하` : ' · 병 수 제한 없음'} (관세청 여행자 휴대품 안내 기준, 19세 이상). 동반 성인 ${k.adults}명이면 각자 들고 들어오는 기준으로 합산해요. 기본 면세 $800과는 따로 계산돼요. 환율 1달러 ${won(db.fx.USD)}, 100엔 ${won(db.fx.JPY * 100)} ${db.fx.auto !== false && db.fx.at ? `(${db.fx.at} 기준 자동 환율)` : `(직접 입력) <button type="button" class="sub" onclick="refreshFx(true)">오늘 환율로</button>`} — 세관은 주간 고시 환율을 써서 조금 다를 수 있어요.`;
   const got = k.items.filter(x => x.got).length;
   $('#dlist').innerHTML = k.items.length ? `<p class="mut">${k.items.length}병 중 <b>${got}병</b> 샀어요</p><table><tr><th>이름</th><th class="n">용량</th><th class="n">가격</th><th></th></tr>${k.items.map(x => { const d = bestPrice(x.name), gap = d && x.price > 0 ? d.krw / (d.ml || 700) * x.ml - toKRW(x.price, x.cur) : 0; return ''+
     `<tr><td><label class="inline"><input type="checkbox" ${x.got ? 'checked' : ''} onchange="gotDuty('${x.id}', this.checked)"><span style="${x.got ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(x.name)}</span></label>${d ? `<div class="mut">국내 ${won(d.krw)}${gap > 0 ? ` · <span class="ok">${won(gap)} 싸요</span>` : gap < 0 ? ` · <span class="bad">${won(-gap)} 비싸요</span>` : ''}</div>` : ''}</td><td class="n">${x.ml}ml</td><td class="n">${money(x.price, x.cur)}${x.cur !== 'USD' ? `<div class="mut">$${toUSD(x.price, x.cur).toFixed(0)}</div>` : ''}</td><td class="n"><button class="sub" onclick="delDuty('${x.id}')">빼기</button></td></tr>`; }).join('')}</table>
@@ -1258,6 +1269,7 @@ function renderStorage() {
 let PRICES = {}, PRICE_NONE = {}, PRICE_ABROAD = {}, PRICE_UPDATED = '';
 (window.fetch ? fetch('prices.json', {cache: 'no-cache'}) : Promise.reject()).then(r => r.ok ? r.json() : null)
   .then(j => { if (j && j.items) { PRICES = j.items; PRICE_NONE = j.unavailable || {}; PRICE_ABROAD = j.abroad || {}; PRICE_UPDATED = j.updated || ''; renderCatalog(); } }).catch(() => {});
+refreshFx();
 // 같은 위스키에 가격이 두 군데 있으면 더 최근에 확인한 것
 function bestPrice(name) {
   const a = PRICES[name], b = webCache[name]?.price;
@@ -1269,13 +1281,15 @@ const priceLine = (pr, name) => pr
   : `<div class="mut">💰 국내 최저가 정보 없음${name && PRICE_NONE[name] ? ' · ' + esc(PRICE_NONE[name]) : ''}</div>`;
 // 해외에서 사 올 위스키: 국내 판매처가 없는데 면세·해외직구가 있거나, ml당 면세·해외가가 국내가보다 30% 이상 싼 것
 const ABROAD_CUT = 0.7, ABROAD_MIN = 200000; // 국내 20만 원 이상인 병만 ✈️
-const perMl = p => p.krw / (p.ml || 700);
+// 해외가는 달러·엔 원래 금액을 지금 환율로 원화로 바꿔 봄 (원화만 있으면 그대로)
+const aKRW = a => a.usd ? Math.round(a.usd * db.fx.USD) : a.jpy ? Math.round(a.jpy * db.fx.JPY) : a.krw;
+const perMl = p => (p.usd || p.jpy ? aKRW(p) : p.krw) / (p.ml || 700);
 function buyAbroad(name) {
   const a = PRICE_ABROAD[name], d = bestPrice(name);
   return !!a && (!d || d.krw >= ABROAD_MIN && perMl(a) <= perMl(d) * ABROAD_CUT);
 }
 const abroadLine = name => { const a = PRICE_ABROAD[name]; return a
-  ? `<div>✈️ 면세·해외 <span class="price">${won(a.krw)}</span> <span class="mut">${esc([a.ml && a.ml + 'ml', a.seller, a.usd && '$' + a.usd, '확인 ' + a.checked].filter(Boolean).join(' · '))}</span>${srcLinks(a.sources)}</div>` : ''; };
+  ? `<div>✈️ 면세·해외 <span class="price">${won(aKRW(a))}</span> <span class="mut">${esc([a.ml && a.ml + 'ml', a.seller, a.sgd ? 'S$' + a.sgd : a.usd && '$' + a.usd, a.jpy && '¥' + a.jpy.toLocaleString(), '확인 ' + a.checked].filter(Boolean).join(' · '))}</span>${srcLinks(a.sources)}</div>` : ''; };
 const searchLink = name => `https://www.google.com/search?q=${encodeURIComponent('site:dailyshot.co ' + name)}`;
 $('#qt').innerHTML += opts([...new Set(CATALOG.map(c => c.type))]);
 $('#qr').innerHTML += opts([...new Set(CATALOG.map(c => c.region))]);
@@ -1336,7 +1350,7 @@ function catalogRow(c, i) {
   const pr = bestPrice(c.name), a = PRICE_ABROAD[c.name];
   const specs = [c.type, c.region.replace(/^스코틀랜드 /, ''), c.age ? c.age + '년' : '', c.abv + '%'].filter(Boolean).join(' · ');
   return `<div class="lrow" data-i="${i}"><div class="l"><div class="nm">${esc(c.name)}${buyAbroad(c.name) ? '<span class="badge">✈️</span>' : ''}</div><div class="mut">${esc(specs)}</div></div>
-    <div class="r">${pr ? `<span class="price">${won(pr.krw)}</span>` : a ? `<span class="mut">✈️ ${won(a.krw)}</span>` : '<span class="mut">—</span>'}</div></div>`;
+    <div class="r">${pr ? `<span class="price">${won(pr.krw)}</span>` : a ? `<span class="mut">✈️ ${won(aKRW(a))}</span>` : '<span class="mut">—</span>'}</div></div>`;
 }
 function openCatalog(i) { $('#dd').innerHTML = catalogCard(CATALOG[i], i); $('#dd').showModal(); }
 function clearFilters() {
