@@ -106,13 +106,15 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div id="installbar" class="card hide"><div class="top"><span>📱 위스키 다이어리를 앱으로 설치할 수 있어요</span><span><button onclick="installApp()">설치</button> <button class="sub" onclick="hideInstallBar()">나중에</button></span></div></div>
     <div id="alerts"></div>
     <div id="summary"></div>
-    <div class="row" style="margin:8px 0"><button onclick="$('#quick').click()">📷 사진으로 등록</button><button class="fbtn" onclick="openBottleForm()">+ 직접 입력</button></div>
+    <div class="row" style="margin:8px 0 0"><button onclick="$('#quick').click()">📷 사진 찍어 등록</button><button onclick="$('#quickg').click()">🖼 앨범 사진으로 등록</button></div>
+    <div class="row" style="margin:8px 0"><button class="fbtn" onclick="openBottleForm()">+ 직접 입력</button></div>
     <div class="srch">
       <input id="bq" type="search" placeholder="이름, 증류소, 캐스크">
       <select id="bt" aria-label="분류"></select>
       <select id="bs" aria-label="상태"><option value="">전체</option><option value="open">개봉</option><option value="sealed">미개봉</option><option value="empty">빈 병</option></select>
     </div>
     <input type="file" id="quick" accept="image/*" capture="environment" hidden>
+    <input type="file" id="quickg" accept="image/*" hidden>
     <div id="blist"></div>
   </section>
 
@@ -259,8 +261,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <dialog id="bd" class="sheet"><form id="bf">
   <div class="top"><h2>바틀</h2><button type="button" class="sub" onclick="$('#bd').close()">닫기</button></div>
   <input type="hidden" name="id"><input type="hidden" name="desc"><input type="hidden" name="photo"><input type="hidden" name="marketEst"><input type="hidden" name="web"><input type="hidden" name="marketSrc">
-  <div class="row"><button type="button" onclick="$('#scan').click()">📷 라벨 사진으로 자동 입력</button><button type="button" class="sub" onclick="$('#pick').click()">🖼 사진만 넣기</button></div>
+  <div class="row"><button type="button" onclick="$('#scan').click()">📷 찍어서 자동 입력</button><button type="button" onclick="$('#scang').click()">🖼 앨범 사진으로 자동 입력</button></div>
+  <div class="row"><button type="button" class="sub" onclick="$('#pick').click()">🖼 자동 입력 없이 사진만 넣기</button></div>
   <input type="file" id="scan" accept="image/*" capture="environment" hidden>
+  <input type="file" id="scang" accept="image/*" hidden>
   <input type="file" id="pick" accept="image/*" hidden>
   <span id="scanmsg" class="mut"></span>
   <div id="webbox" class="card hide"></div>
@@ -1052,8 +1056,8 @@ async function scanFile(file) {
     }
   } finally { scanning = false; }
 }
-$('#scan').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) scanFile(file); };
-$('#quick').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; openBottleForm(); scanFile(file); };
+$('#scan').onchange = $('#scang').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) scanFile(file); };
+$('#quick').onchange = $('#quickg').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; openBottleForm(); scanFile(file); };
 async function webFillForm() {
   const f = $('#bf'), name = f.name.value.trim(), msg = $('#scanmsg');
   if (!name) return alert('위스키 이름을 먼저 넣어 주세요');
